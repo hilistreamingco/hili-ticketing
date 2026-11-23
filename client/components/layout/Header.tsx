@@ -14,9 +14,7 @@ export const NAV_LINKS = [
 export function Wordmark() {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-primary font-display text-lg font-extrabold text-primary-foreground">
-        {BRAND.name.charAt(0).toUpperCase()}
-      </span>
+      <img src="/favicon.svg" alt="Hili" className="h-[38px] w-[38px] rounded-[9px] object-cover" />
       <span className="font-display text-[15px] font-extrabold uppercase tracking-tight sm:text-xl">{BRAND.name}</span>
     </span>
   );
@@ -54,8 +52,8 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Link to="/organisers" className={`${outlineBtn} hidden sm:inline-flex`}>Organisers</Link>
-          <Link to="/contact" className={`${outlineBtn} hidden md:inline-flex`}>Sell tickets with us</Link>
+          <Link to="/organisers" className={`${outlineBtn} hidden whitespace-nowrap xl:inline-flex`}>Organisers</Link>
+          <Link to="/contact" className={`${outlineBtn} hidden whitespace-nowrap md:inline-flex`}>Contact us</Link>
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -81,9 +79,9 @@ export default function Header() {
           {NAV_LINKS.map((l) => (
             <Link key={l.to} to={l.to} className="py-2 font-display text-3xl font-extrabold uppercase">{l.label}</Link>
           ))}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/organisers" className={`${outlineBtn} px-5 py-3`}>Organisers</Link>
-            <Link to="/contact" className="inline-flex items-center justify-center rounded-[10px] bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">Sell tickets with us</Link>
+          <div className="mt-6 grid gap-3">
+            <Link to="/organisers" className="inline-flex h-12 items-center justify-center rounded-[12px] border-[1.5px] border-foreground text-base font-bold">Organisers</Link>
+            <Link to="/contact" className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary text-base font-bold text-primary-foreground">Contact us</Link>
           </div>
         </div>
       )}

@@ -28,7 +28,7 @@ function RotatingWord() {
   }, []);
   return (
     <div className="text-center" aria-hidden="true">
-      <span key={i} className="kj-swap block font-display text-[clamp(40px,10vw,92px)] font-extrabold uppercase leading-none text-primary">{WORDS[i].w}</span>
+      <span key={i} className="kj-swap block whitespace-nowrap font-display text-[clamp(30px,5.2vw,64px)] font-extrabold uppercase leading-none text-primary">{WORDS[i].w}</span>
       <small className="mt-3 block text-xs uppercase tracking-[.2em] text-muted-foreground">{WORDS[i].c}</small>
     </div>
   );
@@ -78,7 +78,7 @@ export default function Footer() {
 
           <div className="relative flex justify-center pb-10 pt-9">
             <Link to="/contact" className="inline-flex items-center gap-2 rounded-[10px] bg-primary px-5 py-3 font-bold text-primary-foreground transition-transform hover:-translate-y-0.5">
-              Sell tickets with us <ArrowUpRight className="h-4 w-4" />
+              Contact us <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
         </div>

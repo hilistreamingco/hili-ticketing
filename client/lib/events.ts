@@ -89,7 +89,14 @@ export interface HiliEvent {
   trailerUrl: string | null;
   /** Set when this event is a showtime of a movie. */
   movieId: string | null;
+  /** Where this event is listed: the Events page, the Movies page, or both. */
+  listing: "events" | "movies" | "both";
 }
+
+/** Shown on the Events page and the home page. */
+export const showsOnEvents = (e: HiliEvent) => !e.movieId && e.listing !== "movies";
+/** Shown on the Movies page (a film event with its own seat map). */
+export const showsOnMovies = (e: HiliEvent) => !e.movieId && (e.listing === "movies" || e.listing === "both");
 
 export const categories = [
   "Nightlife",
@@ -208,6 +215,7 @@ export function mapEvent(ev: any, overview: SalesOverview, listState?: SalesStat
     bgVideoUrl: ((ev.settings as any)?.bg_video_url as string | undefined) || null,
     trailerUrl: ((ev.settings as any)?.trailer_url as string | undefined) || null,
     movieId: (ev.movie_id as string | null) ?? null,
+    listing: ((ev.listing as string) === "movies" || (ev.listing as string) === "both" ? ev.listing : "events") as HiliEvent["listing"],
   };
 }
 

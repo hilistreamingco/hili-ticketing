@@ -20,8 +20,8 @@ export default function OrganisersPage() {
         <Wrap className="pb-14 pt-14 sm:pb-20 sm:pt-24">
           <Reveal><Eyebrow className="mb-4">For organisers</Eyebrow></Reveal>
           <Reveal delay={80}>
-            <h1 className="font-display text-[clamp(34px,8vw,110px)] font-extrabold uppercase leading-[1.02]">
-              Welcome onboard <em className="block not-italic text-primary">Kuja</em>
+            <h1 className="whitespace-nowrap font-display text-[clamp(26px,8.2vw,108px)] font-extrabold uppercase leading-[1.02]">
+              <span className="text-primary">Kuja</span> Onboard
             </h1>
           </Reveal>
           <Reveal delay={160}>

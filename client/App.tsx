@@ -30,7 +30,7 @@ import NotFound from "./pages/NotFound";
 import PlaceholderPage from "./components/PlaceholderPage";
 import Layout from "./components/layout/Layout";
 import EventCard from "./components/EventCard";
-import { getEvents, groupEventsByDate, formatEventDate, subscribeToEvents, type HiliEvent } from "./lib/events";
+import { getEvents, showsOnEvents, groupEventsByDate, formatEventDate, subscribeToEvents, type HiliEvent } from "./lib/events";
 import { getSiteSettings } from "./lib/supabase";
 import { BRAND } from "./config/brand";
 
@@ -92,7 +92,7 @@ function EventsPage() {
     let active = true;
     const load = async () => {
       const rows = await getEvents();
-      if (active) { setEvents(rows.filter((e) => !e.movieId)); setLoading(false); }
+      if (active) { setEvents(rows.filter(showsOnEvents)); setLoading(false); }
     };
     void load();
     const unsub = subscribeToEvents(() => void load());

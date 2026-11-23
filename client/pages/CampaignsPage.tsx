@@ -11,12 +11,13 @@ import { getCampaigns, getPastCampaigns, type Campaign } from "@/lib/campaigns";
 export default function CampaignsPage() {
   const [live, setLive] = useState<Campaign[] | null>(null);
   const [past, setPast] = useState<Campaign[]>([]);
+  const [err, setErr] = useState("");
 
   useEffect(() => {
     let active = true;
-    void Promise.all([getCampaigns(), getPastCampaigns(6)]).then(([a, b]) => {
-      if (active) { setLive(a); setPast(b); }
-    });
+    void Promise.all([getCampaigns(), getPastCampaigns(6).catch(() => [] as Campaign[])])
+      .then(([a, b]) => { if (active) { setLive(a); setPast(b); } })
+      .catch((e) => { if (active) { setLive([]); setErr(e instanceof Error ? e.message : "Could not load campaigns"); } });
     return () => { active = false; };
   }, []);
 
@@ -42,6 +43,8 @@ export default function CampaignsPage() {
         <Wrap>
           {live === null ? (
             <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-foreground/40" /></div>
+          ) : err ? (
+            <p className="rounded-xl bg-red-500/10 p-4 text-sm text-red-300">Could not load campaigns right now ({err}). Please refresh, or WhatsApp us.</p>
           ) : live.length === 0 ? (
             <EmptyState kind="campaigns" />
           ) : (

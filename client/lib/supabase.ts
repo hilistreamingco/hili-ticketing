@@ -34,6 +34,7 @@ export type AdminEvent = {
   theme: Record<string, unknown>;
   settings: Record<string, unknown>;
   event_type: EventType;
+  listing?: "events" | "movies" | "both";
   gate_price_text: string | null;
   seat_layout_id: string | null;
   ticket_prefix: string | null;

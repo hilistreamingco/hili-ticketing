@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Loader2 } from "lucide-react";
+import VideoBackdrop from "@/components/VideoBackdrop";
 import Layout from "@/components/layout/Layout";
 import EventCard from "@/components/EventCard";
 import CampaignCard from "@/components/CampaignCard";
 import NowShowing from "@/components/NowShowing";
-import VideoBackdrop from "@/components/VideoBackdrop";
 import HeroReveal from "@/components/HeroReveal";
 import Reveal from "@/components/Reveal";
 import EmptyState from "@/components/EmptyState";
 import Wrap, { Eyebrow } from "@/components/Wrap";
-import { getEvents, sortEvents, isPastEvent, subscribeToEvents, type HiliEvent } from "@/lib/events";
+import { getEvents, showsOnEvents, sortEvents, isPastEvent, subscribeToEvents, type HiliEvent } from "@/lib/events";
 import { getCampaigns, type Campaign } from "@/lib/campaigns";
 import { getPublicCompanies, getSiteSettings } from "@/lib/supabase";
 import { BRAND } from "@/config/brand";
@@ -46,9 +46,9 @@ export default function Index() {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const [rows, camps] = await Promise.all([getEvents(), getCampaigns()]);
+      const [rows, camps] = await Promise.all([getEvents(), getCampaigns().catch(() => [] as Campaign[])]);
       if (active) {
-        setEvents(rows.filter((e) => !e.movieId)); // film showtimes live under Movies
+        setEvents(rows.filter(showsOnEvents)); // films live under Movies
         setCampaigns(camps);
         setLoading(false);
       }
@@ -226,13 +226,15 @@ export default function Index() {
 
       {/* Closing band */}
       <section className="relative isolate overflow-hidden py-[88px] text-center sm:py-[110px]">
-        <div className="absolute inset-0 -z-10" style={{ background: "radial-gradient(50% 60% at 50% 100%, rgba(15,163,151,.7), transparent 70%), radial-gradient(40% 50% at 15% 10%, rgba(255,106,19,.4), transparent 70%), #07100f" }} />
+        <div className="kj-drift absolute -inset-x-[10%] inset-y-0 -z-10" style={{ background: "radial-gradient(45% 55% at 12% 20%, rgba(138,63,168,.6), transparent 70%), radial-gradient(45% 55% at 88% 35%, rgba(15,163,151,.55), transparent 70%), radial-gradient(60% 50% at 50% 100%, rgba(255,106,19,.8), transparent 75%), #0a0a0b" }} />
         <div className="kj-grain absolute inset-0 -z-10" />
+        {/* Fades down into the orange footer */}
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-b from-transparent to-primary" />
         <Wrap>
           <h2 className="mx-auto max-w-[16ch] font-display text-[clamp(28px,5.5vw,76px)] font-extrabold uppercase leading-[1.02]">Join the movement. Find your night.</h2>
-          <p className="mb-7 mt-4 text-lg text-muted-foreground">Works on any browser, iPhone and Android.</p>
+          <div className="mb-7" />
           <div className="flex flex-wrap justify-center gap-3">
-            <Link to="/contact" className="rounded-[10px] bg-foreground px-5 py-3 font-bold text-background transition-transform hover:-translate-y-0.5">Sell tickets with us</Link>
+            <Link to="/contact" className="rounded-[10px] bg-foreground px-5 py-3 font-bold text-background transition-transform hover:-translate-y-0.5">Contact us</Link>
             <Link to="/events" className="rounded-[10px] border-[1.5px] border-foreground px-5 py-3 font-bold transition-transform hover:-translate-y-0.5">Explore events</Link>
           </div>
         </Wrap>

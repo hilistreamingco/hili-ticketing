@@ -6,12 +6,20 @@ import Reveal from "@/components/Reveal";
 import Wrap from "@/components/Wrap";
 import { getCreatives, type CreativeItem } from "@/lib/supabase";
 
-// Shown until the first creatives are added in the admin (Creatives tab).
-const PLACEHOLDERS: CreativeItem[] = ["#ff6a13", "#8a3fa8", "#0fa397", "#e3c25b", "#d9468f", "#3d6fd9"].map((color, i) => ({
-  id: `slot-${i}`, name: "Name goes here", craft: "Their craft", work: null, color, photo_url: null, sort_order: i,
-}));
+// Empty cards pad the fan so it always looks full, however few creatives there are.
+const SLOT_COLORS = ["#ff6a13", "#8a3fa8", "#0fa397", "#e3c25b", "#d9468f", "#3d6fd9"];
+const MIN_CARDS = 7;
+type Slot = CreativeItem & { empty?: boolean };
 
-function Fan({ items, placeholder }: { items: CreativeItem[]; placeholder: boolean }) {
+function withEmptySlots(real: CreativeItem[]): Slot[] {
+  const out: Slot[] = [...real];
+  for (let i = 0; out.length < MIN_CARDS; i++) {
+    out.push({ id: `empty-${i}`, name: "", craft: "", work: null, color: SLOT_COLORS[(real.length + i) % SLOT_COLORS.length], photo_url: null, sort_order: 1000 + i, empty: true });
+  }
+  return out;
+}
+
+function Fan({ items }: { items: Slot[] }) {
   const n = items.length;
   const [cur, setCur] = useState(0);
   const [w, setW] = useState(900);
@@ -71,7 +79,7 @@ function Fan({ items, placeholder }: { items: CreativeItem[]; placeholder: boole
             <button
               key={c.id}
               type="button"
-              aria-label={`Show ${c.name}`}
+              aria-label={c.empty ? "Empty card" : `Show ${c.name}`}
               onMouseEnter={() => setCur(i)}
               onClick={() => setCur(i)}
               className="absolute top-6 overflow-hidden rounded-[14px] shadow-[0_18px_40px_rgba(0,0,0,.28)]"
@@ -79,7 +87,7 @@ function Fan({ items, placeholder }: { items: CreativeItem[]; placeholder: boole
             >
               {c.photo_url ? (
                 <img src={c.photo_url} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
-              ) : (
+              ) : c.empty ? null : (
                 <span className="flex h-full w-full items-center justify-center text-black/30"><ImageIcon className="h-9 w-9" /></span>
               )}
             </button>
@@ -92,10 +100,13 @@ function Fan({ items, placeholder }: { items: CreativeItem[]; placeholder: boole
           </>
         )}
       </div>
-      <div className="mt-4 text-center" aria-live="polite">
-        <p className="font-display text-xl font-extrabold uppercase text-[#0a0a0b]">{active.name}, {active.craft}</p>
-        {active.work && <p className="mt-1 text-[#0a0a0b]/70">{active.work}</p>}
-        {placeholder && <p className="mt-2 text-sm text-[#0a0a0b]/60">Photos and names appear here once they are added in the admin.</p>}
+      <div className="mt-4 min-h-[56px] text-center" aria-live="polite">
+        {!active.empty && (
+          <>
+            <p className="font-display text-xl font-extrabold uppercase text-[#0a0a0b]">{active.name}{active.craft ? `, ${active.craft}` : ""}</p>
+            {active.work && <p className="mt-1 text-[#0a0a0b]/70">{active.work}</p>}
+          </>
+        )}
       </div>
     </div>
   );
@@ -108,8 +119,7 @@ export default function CreativesPage() {
     void getCreatives().then((r) => alive && setItems(r)).catch(() => alive && setItems([]));
     return () => { alive = false; };
   }, []);
-  const real = items && items.length > 0;
-  const list = real ? items! : PLACEHOLDERS;
+  const list = withEmptySlots(items ?? []);
 
   return (
     <Layout>
@@ -118,7 +128,7 @@ export default function CreativesPage() {
           <Reveal>
             <h1 className="mb-8 text-center font-display text-[clamp(34px,6vw,76px)] font-extrabold uppercase leading-[1.02]">Creatives</h1>
           </Reveal>
-          {items !== null && <Fan items={list} placeholder={!real} />}
+          {items !== null && <Fan items={list} />}
         </Wrap>
       </section>
 

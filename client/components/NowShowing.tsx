@@ -3,17 +3,21 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import Reveal from "@/components/Reveal";
+import EventCard from "@/components/EventCard";
+import { getEvents, isPastEvent, showsOnMovies, sortEvents, type HiliEvent } from "@/lib/events";
 import { getMovies, getShowtimes, lookFor, type Movie } from "@/lib/movies";
 
 /** Home page strip: films showing at Prestige Cinemas. Renders nothing until there is one. */
 export default function NowShowing() {
   const [movies, setMovies] = useState<Movie[]>([]);
+  const [filmEvents, setFilmEvents] = useState<HiliEvent[]>([]);
 
   useEffect(() => {
     let live = true;
-    Promise.all([getMovies(), getShowtimes()])
-      .then(([m, shows]) => {
+    Promise.all([getMovies(), getShowtimes(), getEvents()])
+      .then(([m, shows, all]) => {
         if (!live) return;
+        setFilmEvents(sortEvents(all.filter(showsOnMovies)).filter((e) => !isPastEvent(e)).slice(0, 6));
         const ids = new Set(shows.map((s) => s.movieId));
         setMovies(m.filter((x) => ids.has(x.id)).slice(0, 6));
       })
@@ -21,7 +25,7 @@ export default function NowShowing() {
     return () => { live = false; };
   }, []);
 
-  if (movies.length === 0) return null;
+  if (movies.length === 0 && filmEvents.length === 0) return null;
 
   return (
     <section id="now-showing" className="border-y border-border bg-card/40">
@@ -31,6 +35,11 @@ export default function NowShowing() {
           <h2 className="mt-3 font-display text-[clamp(28px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Now showing</h2>
           <p className="mt-3 max-w-md text-white/60">Pick a film, pick your seat, pay with M-Pesa. Done before the trailers.</p>
         </Reveal>
+        {filmEvents.length > 0 && (
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filmEvents.map((e) => <EventCard key={e.id} event={e} />)}
+          </div>
+        )}
         <div className="-mx-4 mt-10 flex snap-x gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">
           {movies.map((m, i) => (
             <Reveal key={m.id} delay={i * 60} className="w-[44vw] max-w-[220px] shrink-0 snap-start">

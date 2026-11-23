@@ -33,7 +33,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import DiscountCodesPanel from "@/components/DiscountCodesPanel";
-import MovieAdmin from "@/components/MovieAdmin";
 import CreatorPasses from "@/components/CreatorPasses";
 import { CompaniesTab, CampaignsTab, CreativesTab, MessagesTab, useMe } from "@/components/PlatformAdmin";
 import {
@@ -120,7 +119,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
       <div className="relative isolate flex flex-col justify-between overflow-hidden p-6 sm:p-10">
         <div className="kj-drift absolute -inset-[20%] -z-10" style={{ background: "radial-gradient(40% 50% at 20% 30%, rgba(255,106,19,.6), transparent 70%), radial-gradient(45% 55% at 80% 70%, rgba(138,63,168,.5), transparent 70%), #0a0a0b" }} />
         <a href="/" className="flex items-center gap-2.5 font-display text-lg font-extrabold">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">K</span>Kuja by Hili
+          <img src="/favicon.svg" alt="Hili" className="h-10 w-10 rounded-[10px] object-cover" />Kuja by Hili
         </a>
         <h1 className="my-10 font-display text-[clamp(38px,8vw,84px)] font-extrabold uppercase leading-[1.02]">Welcome <em className="block not-italic text-primary">back.</em></h1>
         <p className="hidden max-w-[34ch] text-muted-foreground md:block">Your campaigns, events and ticket sales are right where you left them.</p>
@@ -167,7 +166,6 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     { label: "Creatives", icon: Palette },
     { label: "Messages", icon: Inbox },
     { label: "Attendees", icon: Users },
-    { label: "Movies", icon: Film },
     { label: "Creator codes", icon: BadgePercent },
     { label: "Creator passes", icon: Ticket },
     { label: "Payment config", icon: Settings2 },
@@ -250,7 +248,6 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           {me && tab === "Creatives"      && !isCompany && <CreativesTab />}
           {me && tab === "Messages"       && !isCompany && <MessagesTab />}
           {me && tab === "Attendees"      && !isCompany && <Attendees />}
-          {me && tab === "Movies"         && !isCompany && <MovieAdmin />}
           {me && tab === "Creator codes"  && !isCompany && <CreatorCodesTab />}
           {me && tab === "Creator passes" && !isCompany && <CreatorPasses />}
           {me && tab === "Payment config" && !isCompany && <PaymentConfigEditor preselectId={selectedEvent && selectedEvent !== "new" ? selectedEvent : null} />}
@@ -897,7 +894,7 @@ type Draft = {
   venue: string; address: string; city: string;
   event_date: string; start_time: string; end_time: string; venue_map_url: string;
   status: AdminEvent["status"];
-  event_type: EventType; gate_price_text: string;
+  event_type: EventType; gate_price_text: string; listing: "events" | "movies" | "both";
   ticket_prefix: string; max_seats_per_order: string; pricing_mode: PricingMode;
   sales_close_at: string; sales_override: SalesOverride;
   campaign_id: string;
@@ -909,7 +906,7 @@ const emptyDraft: Draft = {
   venue: "", address: "", city: "",
   event_date: "", start_time: "", end_time: "", venue_map_url: "",
   status: "draft",
-  event_type: "general", gate_price_text: "",
+  event_type: "general", gate_price_text: "", listing: "events",
   ticket_prefix: "", max_seats_per_order: "6", pricing_mode: "tiers",
   sales_close_at: "", sales_override: "auto",
   campaign_id: "",
@@ -931,6 +928,7 @@ function draftFrom(ev: AdminEvent): Draft {
     status: ev.status,
     event_type: ev.event_type ?? "general",
     gate_price_text: ev.gate_price_text ?? "",
+    listing: ev.listing ?? "events",
     ticket_prefix: ev.ticket_prefix ?? "",
     max_seats_per_order: String(ev.max_seats_per_order ?? 6),
     pricing_mode: ev.pricing_mode ?? "tiers",
@@ -1026,6 +1024,7 @@ function EventEditor({
     poster2_path: poster2 || null,
     gate_price_text: draft.gate_price_text || null,
     event_type: draft.event_type,
+    listing: draft.listing,
     ticket_prefix: draft.ticket_prefix.trim().toUpperCase() || null,
     max_seats_per_order: Number(draft.max_seats_per_order) || 6,
     pricing_mode: draft.event_type === "cinema" ? draft.pricing_mode : ("tiers" as PricingMode),
@@ -1315,6 +1314,20 @@ function EventEditor({
                   ? "No online checkout: the right-hand sidebar shows 'Tickets sold at the gate' with the price line you type below."
                   : "Cannot be changed once the event has orders."}
               </p>
+            </div>
+
+            <div className="mt-5">
+              <p className="mb-2 text-sm font-semibold">Show this on</p>
+              <Segmented<"events" | "movies" | "both">
+                value={draft.listing}
+                onChange={v => set("listing", v)}
+                options={[
+                  { value: "events", label: "Events" },
+                  { value: "movies", label: "Movies" },
+                  { value: "both", label: "Both" },
+                ]}
+              />
+              <p className="mt-2 text-xs text-black/40">Pick Movies for a film showing at the cinema. It then lives on the Movies page, not the Events page.</p>
             </div>
 
             {draft.event_type === "gate" && (

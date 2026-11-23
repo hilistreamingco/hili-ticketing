@@ -4,19 +4,22 @@ import EmptyState from "@/components/EmptyState";
 import Layout from "@/components/layout/Layout";
 import { BRAND } from "@/config/brand";
 import Reveal from "@/components/Reveal";
-import { formatPrice } from "@/lib/events";
+import EventCard from "@/components/EventCard";
+import { formatPrice, getEvents, isPastEvent, showsOnMovies, sortEvents, type HiliEvent } from "@/lib/events";
 import { currentPrice, getMovies, getShowtimes, lookFor, runtimeText, type Movie } from "@/lib/movies";
 
 export default function MoviesPage() {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [from, setFrom] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [filmEvents, setFilmEvents] = useState<HiliEvent[]>([]);
 
   useEffect(() => {
     let live = true;
     (async () => {
-      const [m, shows] = await Promise.all([getMovies(), getShowtimes()]);
+      const [m, shows, all] = await Promise.all([getMovies(), getShowtimes(), getEvents()]);
       if (!live) return;
+      setFilmEvents(sortEvents(all.filter(showsOnMovies)).filter((e) => !isPastEvent(e)));
       const prices: Record<string, number> = {};
       for (const s of shows) {
         const p = currentPrice(s);
@@ -40,9 +43,15 @@ export default function MoviesPage() {
 
           {loading ? (
             <p className="mt-12 text-white/50">Rolling the trailers…</p>
-          ) : movies.length === 0 ? (
+          ) : movies.length === 0 && filmEvents.length === 0 ? (
             <EmptyState kind="movies" dark />
           ) : (
+            <>
+            {filmEvents.length > 0 && (
+              <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filmEvents.map((e) => <EventCard key={e.id} event={e} />)}
+              </div>
+            )}
             <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
               {movies.map((m, i) => {
                 const look = lookFor(m);
@@ -63,6 +72,7 @@ export default function MoviesPage() {
                 );
               })}
             </div>
+            </>
           )}
         </div>
       </div>

@@ -50,19 +50,26 @@ function mapCampaign(row: any): Campaign {
 export async function getCampaigns(): Promise<Campaign[]> {
   if (!supabase) return [];
   await runFinishCheck();
-  const { data, error } = await supabase
-    .from("campaigns")
-    .select(CAMPAIGN_SELECT)
-    .eq("status", "published")
-    .is("finished_at", null)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false });
+  const run = (select: string) =>
+    supabase!
+      .from("campaigns")
+      .select(select)
+      .eq("status", "published")
+      .is("finished_at", null)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
 
+  let { data, error } = await run(CAMPAIGN_SELECT);
+  if (error || !data) {
+    // Fall back to a simpler query so one bad column never hides every campaign.
+    console.error("Error fetching campaigns, retrying simpler:", error);
+    ({ data, error } = await run("*, companies(name, slug, logo_url), events(*, ticket_types(*), event_price_brackets(from_seat, price_kes))"));
+  }
   if (error || !data) {
     console.error("Error fetching campaigns:", error);
-    return [];
+    throw new Error(error?.message || "Could not load campaigns");
   }
-  return data.map(mapCampaign);
+  return (data as any[]).map(mapCampaign);
 }
 
 export async function getCampaignBySlug(slug: string): Promise<Campaign | null> {

@@ -36,7 +36,7 @@ export default function ContactPage() {
     <Layout>
       <section className="py-12 sm:py-[72px]">
         <Wrap>
-          <Eyebrow>Sell tickets with us</Eyebrow>
+          <Eyebrow>Contact us</Eyebrow>
           <h1 className="mb-4 mt-3 font-display text-[clamp(34px,6vw,76px)] font-extrabold uppercase leading-[1.02]">Let's talk</h1>
           <p className="mb-9 max-w-[52ch] text-lg text-muted-foreground">Got an event, a film night or a whole campaign? Tell us what you are planning and we will work out the rest together.</p>
 
