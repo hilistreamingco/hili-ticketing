@@ -128,7 +128,7 @@ export default function SeatSelectionPage() {
   if (loading) {
     return (
       <Layout>
-        <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-black/30" /></div>
+        <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-foreground/40" /></div>
       </Layout>
     );
   }
@@ -220,7 +220,7 @@ export default function SeatSelectionPage() {
               </p>
             )}
             {!layoutFailed && !layout && (
-              <div className="flex h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-black/30" /></div>
+              <div className="flex h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-foreground/40" /></div>
             )}
             {layout && (
               <SeatMap

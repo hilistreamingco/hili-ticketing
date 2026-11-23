@@ -24,11 +24,11 @@ export default function NowShowing() {
   if (movies.length === 0) return null;
 
   return (
-    <section id="now-showing" className="bg-[#0b0b0b] text-white">
-      <div className="container py-16 md:py-24">
+    <section id="now-showing" className="border-y border-border bg-card/40">
+      <div className="mx-auto w-full max-w-[1180px] px-4 py-[52px] sm:py-[72px]">
         <Reveal>
           <p className="text-[10px] font-semibold uppercase tracking-[.3em] text-white/50">{BRAND.cinemaName}</p>
-          <h2 className="mt-4 font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Now showing.</h2>
+          <h2 className="mt-3 font-display text-[clamp(28px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Now showing</h2>
           <p className="mt-3 max-w-md text-white/60">Pick a film, pick your seat, pay with M-Pesa. Done before the trailers.</p>
         </Reveal>
         <div className="-mx-4 mt-10 flex snap-x gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">

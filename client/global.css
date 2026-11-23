@@ -1,5 +1,5 @@
 /** @import must precede all other statements */
-@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Unbounded:wght@500;600;800&family=Syne:wght@700;800&family=Archivo:wdth,wght@62..125,800&display=swap");
 
 @import "tailwindcss";
 
@@ -13,6 +13,50 @@
    * A different format will require also updating the theme in tailwind.config.ts.
   */
   :root {
+    /* Kuja by Hili: dark, loud, youthful. */
+    --background: 240 6% 4%;
+    --foreground: 60 9% 96%;
+
+    --card: 240 4% 9%;
+    --card-foreground: 60 9% 96%;
+
+    --popover: 240 4% 9%;
+    --popover-foreground: 60 9% 96%;
+
+    --primary: 24 100% 54%;
+    --primary-foreground: 24 100% 4%;
+
+    --secondary: 240 4% 14%;
+    --secondary-foreground: 60 9% 96%;
+
+    --muted: 240 4% 13%;
+    --muted-foreground: 60 4% 66%;
+
+    --accent: 24 100% 54%;
+    --accent-foreground: 24 100% 4%;
+
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 60 9% 96% / 0.14;
+    --input: 60 9% 96% / 0.18;
+    --ring: 24 100% 54%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 240 27% 7%;
+    --sidebar-foreground: 30 15% 90%;
+    --sidebar-primary: 24 100% 54%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 20% 14%;
+    --sidebar-accent-foreground: 30 15% 90%;
+    --sidebar-border: 240 18% 16%;
+    --sidebar-ring: 24 100% 54%;
+  }
+
+  /* The admin screens stay light and calm. */
+  .theme-light {
+
     --background: 45 33% 96%;
     --foreground: 0 0% 4%;
 
@@ -100,7 +144,9 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    color-scheme: dark;
   }
+  .theme-light { color-scheme: light; }
 
   h1,
   h2,
@@ -131,4 +177,35 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+}
+
+/* ── Kuja by Hili motion ─────────────────────────────────────────────────── */
+@keyframes kj-marq { to { transform: translateX(-50%); } }
+@keyframes kj-drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 3%, 0) scale(1.08); } }
+@keyframes kj-word { to { opacity: 1; transform: none; } }
+@keyframes kj-swap { from { opacity: 0; transform: translateY(28%); } to { opacity: 1; transform: none; } }
+@keyframes kj-sweep { from { transform: translateX(-18%); } to { transform: translateX(18%); } }
+@keyframes kj-up { to { transform: translateY(-101%); } }
+@keyframes kj-down { to { transform: translateY(101%); } }
+@keyframes kj-rvw { 0% { opacity: 0; transform: scale(.96); } 25% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes kj-end { to { visibility: hidden; } }
+
+@layer utilities {
+  .kj-marq { animation: kj-marq 30s linear infinite; }
+  .kj-marq:hover { animation-play-state: paused; }
+  .kj-drift { animation: kj-drift 16s ease-in-out infinite alternate; }
+  .kj-word { display: inline-block; opacity: 0; transform: translateY(40%) rotate(2deg); animation: kj-word .8s cubic-bezier(.2,.7,.2,1) forwards; margin-right: .22em; }
+  .kj-swap { animation: kj-swap .55s cubic-bezier(.2,.7,.2,1); }
+  .kj-sweep { animation: kj-sweep 9s ease-in-out infinite alternate; }
+  .kj-cond { font-family: 'Archivo', 'Unbounded', sans-serif; font-stretch: 70%; font-weight: 800; }
+  .kj-syne { font-family: 'Syne', 'Unbounded', sans-serif; font-weight: 800; }
+  .kj-outline { color: transparent; -webkit-text-stroke: 1.5px rgba(244,244,242,.5); }
+  .kj-grain {
+    opacity: .22; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kj-marq, .kj-drift, .kj-sweep, .kj-swap { animation: none !important; }
+  .kj-word { animation: none !important; opacity: 1 !important; transform: none !important; }
 }

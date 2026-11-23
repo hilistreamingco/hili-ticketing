@@ -20,6 +20,8 @@ import AttendeePage from "./pages/AttendeePage";
 import CheckoutPage from "./pages/CheckoutPage";
 import ContactPage from "./pages/ContactPage";
 import CreativesPage from "./pages/CreativesPage";
+import CampaignsPage from "./pages/CampaignsPage";
+import OrganisersPage from "./pages/OrganisersPage";
 import EmptyState from "@/components/EmptyState";
 import { TermsPage, PrivacyPage } from "./pages/LegalPages";
 import AdminPage from "./pages/AdminPage";
@@ -101,16 +103,16 @@ function EventsPage() {
 
   return (
     <Layout>
-      <div className="container py-16 md:py-20">
-        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Explore</p>
-        <h1 className="mt-2 font-display text-4xl font-bold tracking-tight">All events</h1>
-        <p className="mt-3 max-w-lg text-muted-foreground">Find something to look forward to, from Nairobi nights to coastal weekends.</p>
+      <div className="mx-auto w-full max-w-[1180px] px-4 py-12 md:py-20">
+        <p className="text-[11px] font-bold uppercase tracking-[.22em] text-muted-foreground">Explore</p>
+        <h1 className="mt-3 font-display text-[clamp(34px,6vw,76px)] font-extrabold uppercase leading-[1.02]">All events</h1>
+        <p className="mt-4 max-w-lg text-lg text-muted-foreground">Find something to look forward to, from Nairobi nights to coastal weekends.</p>
         {loading && <p className="mt-10 text-sm text-muted-foreground">Loading events…</p>}
         {!loading && events.length === 0 && <EmptyState kind="events" />}
         <div className="mt-10 space-y-12">
           {groups.map((group) => (
             <div key={group.date || "tba"}>
-              <h2 className="border-b border-border pb-3 font-display text-lg font-bold">
+              <h2 className="border-b border-border pb-3 font-display text-lg font-extrabold uppercase">
                 {group.date ? formatEventDate(group.date) : "Date to be announced"}
               </h2>
               <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -143,6 +145,8 @@ function App() {
     <Route path="/privacy" element={<PrivacyPage />} />
     <Route path="/contact" element={<ContactPage />} />
     <Route path="/creatives" element={<CreativesPage />} />
+    <Route path="/campaigns" element={<CampaignsPage />} />
+    <Route path="/organisers" element={<OrganisersPage />} />
     <Route path="/my-tickets" element={<PlaceholderPage title="Your tickets, all in one place" description="Sign in to see upcoming events, digital tickets, and QR codes." icon={TicketCheck} />} />
     <Route path="/create-event" element={<PlaceholderPage title="Create something people will remember" description="The event creation studio is being prepared for organizers." icon={CalendarDays} />} />
     <Route path="/login" element={<PlaceholderPage title="Welcome back" description="Account login and registration will be available here." icon={LogIn} />} />

@@ -37,7 +37,7 @@ export default function EventPage() {
     return (
       <Layout>
         <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-black/30" />
+          <Loader2 className="h-8 w-8 animate-spin text-foreground/40" />
         </div>
       </Layout>
     );

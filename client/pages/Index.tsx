@@ -1,66 +1,60 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, Loader2, MapPin, Search, Sparkles, Armchair, Wallet, MailCheck } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import EventCard from "@/components/EventCard";
+import CampaignCard from "@/components/CampaignCard";
 import NowShowing from "@/components/NowShowing";
 import VideoBackdrop from "@/components/VideoBackdrop";
+import HeroReveal from "@/components/HeroReveal";
 import Reveal from "@/components/Reveal";
-import { Button } from "@/components/ui/button";
-import {
-  getEvents,
-  sortEvents,
-  startingPrice,
-  salesStatus,
-  isPastEvent,
-  nairobiToday,
-  subscribeToEvents,
-  formatEventDate,
-  formatEventTime,
-  type HiliEvent,
-} from "@/lib/events";
 import EmptyState from "@/components/EmptyState";
+import Wrap, { Eyebrow } from "@/components/Wrap";
+import { getEvents, sortEvents, isPastEvent, subscribeToEvents, type HiliEvent } from "@/lib/events";
 import { getCampaigns, type Campaign } from "@/lib/campaigns";
-import { getSiteSettings } from "@/lib/supabase";
+import { getPublicCompanies, getSiteSettings } from "@/lib/supabase";
 import { BRAND } from "@/config/brand";
 
-const HERO_BG = "/hero-ticketing.jpg.jpeg";
+type Kind = "all" | "cinema" | "general" | "gate";
+const CHIPS: { id: Kind; label: string }[] = [
+  { id: "all", label: "All upcoming" },
+  { id: "cinema", label: "Cinema" },
+  { id: "general", label: "Events" },
+  { id: "gate", label: "Pay at gate" },
+];
 
-type When = "all" | "today" | "weekend";
-
-function addDays(date: string, n: number): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
-/** Friday to Sunday of this weekend (or today to Sunday if the weekend has started). */
-function weekendRange(today: string): [string, string] {
-  const dow = new Date(`${today}T12:00:00Z`).getUTCDay(); // 0 Sun ... 6 Sat
-  const start = dow === 0 ? today : dow >= 5 ? today : addDays(today, 5 - dow);
-  const startDow = new Date(`${start}T12:00:00Z`).getUTCDay();
-  return [start, addDays(start, (7 - startDow) % 7)];
-}
+const FEATURES = [
+  { t: "Seat maps", d: "Guests pick their exact seat. Taken seats cannot be clicked.", bg: "#e3c25b", fg: "#0a0a0b" },
+  { t: "M-Pesa checkout", d: "Fast on a phone. Your till, your money.", bg: "#0fa397", fg: "#0a0a0b" },
+  { t: "Creator codes", d: "A code per creator, with a sales report for each.", bg: "#f26a1b", fg: "#0a0a0b" },
+  { t: "Campaign pages", d: "Your own page, logo and banner, with all your events in one place.", bg: "#8a3fa8", fg: "#ffffff" },
+];
 
 export default function Index() {
   const [events, setEvents] = useState<HiliEvent[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [companies, setCompanies] = useState<{ id: string; name: string; logo_url: string | null }[]>([]);
   const [loading, setLoading] = useState(true);
   const [heroVideo, setHeroVideo] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [when, setWhen] = useState<When>("all");
+  const [kind, setKind] = useState<Kind>("all");
+  // The words wait for the opening reveal, but only on the visit it plays.
+  const [wordDelay] = useState(() => {
+    try { return sessionStorage.getItem("kuja-reveal-played") ? 0 : 1.6; } catch { return 0; }
+  });
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       const [rows, camps] = await Promise.all([getEvents(), getCampaigns()]);
       if (active) {
-        setEvents(rows.filter((e) => !e.movieId)); // movie showtimes live under Movies
+        setEvents(rows.filter((e) => !e.movieId)); // film showtimes live under Movies
         setCampaigns(camps);
         setLoading(false);
       }
     };
     void load();
+    getPublicCompanies().then((c) => { if (active) setCompanies(c); }).catch(() => undefined);
     getSiteSettings()
       .then((s) => { if (active && typeof s.hero_video_url === "string" && s.hero_video_url) setHeroVideo(s.hero_video_url); })
       .catch(() => undefined);
@@ -69,205 +63,179 @@ export default function Index() {
   }, []);
 
   const upcoming = useMemo(() => sortEvents(events).filter((e) => !isPastEvent(e)), [events]);
-  const featured = upcoming[0];
-
   const shown = useMemo(() => {
-    const today = nairobiToday();
-    const [wkStart, wkEnd] = weekendRange(today);
     const q = query.trim().toLowerCase();
     return upcoming.filter((e) => {
-      if (when === "today" && e.date !== today) return false;
-      if (when === "weekend" && !(e.date >= wkStart && e.date <= wkEnd)) return false;
+      if (kind !== "all" && e.eventType !== kind) return false;
       if (!q) return true;
       return [e.title, e.venue, e.city, e.shortDescription].some((t) => t?.toLowerCase().includes(q));
     });
-  }, [upcoming, query, when]);
+  }, [upcoming, query, kind]);
+
+  const toEvents = () => document.getElementById("events")?.scrollIntoView({ behavior: "smooth" });
 
   if (loading) {
     return (
       <Layout>
-        <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-black/30" /></div>
+        <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-foreground/40" /></div>
       </Layout>
     );
   }
 
-  const chips: { id: When; label: string }[] = [
-    { id: "all", label: "All upcoming" },
-    { id: "today", label: "Today" },
-    { id: "weekend", label: "This weekend" },
-  ];
+  const strip = companies.length > 0 ? companies : [];
 
   return (
     <Layout>
-      {/* Hero: search first */}
-      <section className="relative isolate overflow-hidden bg-[#0b0b0b] text-white">
+      {/* Hero */}
+      <section className="relative isolate overflow-hidden border-b border-border">
+        <HeroReveal />
         <div className="absolute inset-0 -z-10">
           {heroVideo ? (
-            <VideoBackdrop src={heroVideo} poster={HERO_BG} className="opacity-60" />
+            <VideoBackdrop src={heroVideo} poster="" className="opacity-60" />
           ) : (
-            <img src={HERO_BG} alt="" className="h-full w-full object-cover opacity-50" />
+            <div
+              className="kj-drift absolute -inset-[20%]"
+              style={{ background: "radial-gradient(40% 50% at 20% 30%, rgba(255,106,19,.55), transparent 70%), radial-gradient(45% 55% at 80% 70%, rgba(15,163,151,.45), transparent 70%), radial-gradient(40% 40% at 60% 20%, rgba(138,63,168,.35), transparent 70%), #0a0a0b" }}
+            />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0b0b0b]/60 via-[#0b0b0b]/40 to-[#0b0b0b]" />
+          <div className="kj-grain absolute inset-0" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/10 to-background" />
         </div>
-        <div className="container py-16 md:py-24">
-          <h1 className="max-w-3xl font-display text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-            Find your next night out.
+        <Wrap className="pb-12 pt-12 sm:pb-14 sm:pt-[72px]">
+          <h1 className="max-w-[14ch] font-display text-[clamp(38px,9.2vw,132px)] font-extrabold uppercase leading-[1.02] tracking-tight">
+            <span className="mb-2.5 block font-display text-[clamp(20px,3vw,36px)] font-semibold normal-case">Find your</span>
+            {["Next", "Night", "Out"].map((w, i) => (
+              <span key={w} className="kj-word" style={{ animationDelay: `${wordDelay + i * 0.12}s` }}>{w}</span>
+            ))}
           </h1>
-          <p className="mt-4 max-w-xl text-lg text-white/70">{BRAND.tagline}</p>
+          <p className="mt-5 max-w-[46ch] text-lg text-muted-foreground">{BRAND.tagline}</p>
 
           <form
             role="search"
-            onSubmit={(e) => { e.preventDefault(); document.getElementById("events")?.scrollIntoView({ behavior: "smooth" }); }}
-            className="mt-8 flex max-w-xl items-center gap-2 rounded-full bg-white p-1.5 pl-5 text-black shadow-lg"
+            onSubmit={(e) => { e.preventDefault(); toEvents(); }}
+            className="mt-7 flex max-w-[620px] items-center gap-1.5 rounded-xl bg-white p-1.5 text-black"
           >
-            <Search className="h-5 w-5 shrink-0 text-black/40" />
+            <Search className="ml-3 h-5 w-5 shrink-0 text-black/40" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search events, venues or cities"
+              placeholder="Search events or venues"
               aria-label="Search events"
-              className="min-w-0 flex-1 bg-transparent py-2.5 text-base outline-none placeholder:text-black/40"
+              className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-base outline-none placeholder:text-black/45"
             />
-            <Button type="submit" className="rounded-full bg-black px-5 text-white hover:bg-black/80">Search</Button>
+            <button type="submit" className="rounded-lg bg-black px-5 py-2.5 font-bold text-white">Search</button>
           </form>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {chips.map((c) => (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {CHIPS.map((c) => (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => { setWhen(c.id); document.getElementById("events")?.scrollIntoView({ behavior: "smooth" }); }}
-                className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${when === c.id ? "border-white bg-white text-black" : "border-white/25 text-white/80 hover:bg-white/10"}`}
+                aria-pressed={kind === c.id}
+                onClick={() => { setKind(c.id); toEvents(); }}
+                className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${kind === c.id ? "border-foreground bg-foreground text-background" : "border-border hover:bg-foreground/10"}`}
               >
                 {c.label}
               </button>
             ))}
-            <Link to="/movies" className="rounded-full border border-white/25 px-4 py-1.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/10">Movies</Link>
           </div>
-        </div>
+        </Wrap>
       </section>
 
-      {/* Featured: the soonest event */}
-      {featured && (
-        <section className="bg-background">
-          <div className="container py-12 md:py-16">
-            <Reveal>
-              <Link to={`/events/${featured.slug}`} className="group grid overflow-hidden rounded-3xl border border-border bg-card shadow-card md:grid-cols-2">
-                <div className="aspect-[16/10] overflow-hidden md:aspect-auto md:min-h-[320px]">
-                  <img src={featured.coverImage} alt={featured.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                </div>
-                <div className="flex flex-col justify-center p-6 sm:p-10">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
-                    <Sparkles className="h-3.5 w-3.5" /> Happening next
-                  </span>
-                  <h2 className="mt-4 break-words font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{featured.title}</h2>
-                  {featured.shortDescription && <p className="mt-3 line-clamp-3 text-muted-foreground">{featured.shortDescription}</p>}
-                  <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-foreground/70">
-                    {featured.date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{formatEventDate(featured.date)}{featured.startTime && ` · ${formatEventTime(featured.startTime)}`}</span>}
-                    {featured.venue && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{featured.venue}</span>}
-                  </div>
-                  <div className="mt-6 flex items-center gap-4">
-                    <span className="inline-flex items-center rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform group-hover:translate-x-0.5">
-                      {featured.eventType === "gate" ? "View details" : salesStatus(featured).canBuy ? "Get tickets" : "View event"} <ArrowRight className="ml-2 h-4 w-4" />
-                    </span>
-                    {featured.eventType !== "gate" && <span className="text-sm font-semibold">From {startingPrice(featured)}</span>}
-                  </div>
-                </div>
-              </Link>
-            </Reveal>
+      {/* Happening soon */}
+      <section id="events" className="scroll-mt-20 py-[52px] sm:py-[72px]">
+        <Wrap>
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-[clamp(28px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Happening soon</h2>
+            <Link to="/events" className="rounded-[10px] border-[1.5px] border-foreground px-3.5 py-2 text-sm font-bold">See all events</Link>
           </div>
-        </section>
-      )}
-
-      <NowShowing />
-
-      {/* All upcoming events */}
-      <section id="events" className="scroll-mt-16 bg-background">
-        <div className="container py-12 md:py-20">
-          <Reveal>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Upcoming events</h2>
-              <div className="flex flex-wrap gap-2">
-                {chips.map((c) => (
-                  <button key={c.id} type="button" onClick={() => setWhen(c.id)}
-                    className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${when === c.id ? "border-foreground bg-foreground text-background" : "border-border hover:bg-foreground/5"}`}>
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-
           {shown.length === 0 ? (
-            query || when !== "all" ? (
-              <div className="mt-8 rounded-2xl border border-dashed border-border px-5 py-10 text-center sm:p-10">
-                <p className="font-display text-xl font-semibold">Nothing matches that.</p>
-                <p className="mt-1 text-sm text-muted-foreground">Try another word or a different day.</p>
-                <Button variant="outline" className="mt-5" onClick={() => { setQuery(""); setWhen("all"); }}>Clear search</Button>
+            query || kind !== "all" ? (
+              <div className="rounded-2xl border border-dashed border-border px-5 py-10 text-center">
+                <p className="font-display text-lg font-extrabold uppercase">Nothing matches that.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Try another word or a different filter.</p>
+                <button className="mt-4 rounded-[10px] border-[1.5px] border-foreground px-4 py-2 text-sm font-bold" onClick={() => { setQuery(""); setKind("all"); }}>Clear</button>
               </div>
             ) : (
               <EmptyState kind="events" />
             )
           ) : (
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {shown.map((e, i) => <Reveal key={e.id} delay={(i % 3) * 70}><EventCard event={e} /></Reveal>)}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {shown.slice(0, 9).map((e, i) => <Reveal key={e.id} delay={(i % 3) * 70}><EventCard event={e} /></Reveal>)}
             </div>
           )}
-        </div>
+        </Wrap>
       </section>
 
+      <NowShowing />
+
+      {/* Campaigns */}
       {campaigns.length > 0 && (
-        <section id="campaigns" className="bg-[#f4f1ea]">
-          <div className="container py-12 md:py-20">
-            <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Packages and series</h2>
-            <p className="mt-2 max-w-lg text-muted-foreground">Several events, one plan. Pick the ones you want.</p>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {campaigns.map((c) => (
-                <Link key={c.id} to={`/campaign/${c.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-transform duration-300 hover:-translate-y-1">
-                  {c.bannerUrl || c.posterPath ? (
-                    <div className="aspect-[4/3] overflow-hidden"><img src={(c.bannerUrl || c.posterPath) as string} alt={c.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
-                  ) : (
-                    <div className="flex aspect-[4/3] items-center justify-center" style={{ background: `linear-gradient(135deg, ${c.accent}, #1a1208)` }}><Sparkles className="h-10 w-10 text-black/70" /></div>
-                  )}
-                  <div className="flex flex-1 flex-col p-5">
-                    {c.company && (
-                      <span className="mb-3 inline-flex w-fit items-center gap-2 rounded-full bg-black/85 py-1 pl-1 pr-3 text-xs font-semibold text-white">
-                        {c.company.logoUrl ? <img src={c.company.logoUrl} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-black" style={{ background: c.accent }}>{c.company.name.charAt(0)}</span>}
-                        {c.company.name}
-                      </span>
-                    )}
-                    <h3 className="font-display text-xl font-bold leading-snug">{c.name}</h3>
-                    {c.shortDescription && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{c.shortDescription}</p>}
-                    <p className="mt-auto pt-4 text-sm font-semibold text-primary group-hover:underline">See what's inside <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></p>
-                  </div>
-                </Link>
-              ))}
+        <section className="pb-[52px] sm:pb-[72px]">
+          <Wrap>
+            <Eyebrow>Campaigns</Eyebrow>
+            <div className="mb-7 mt-2 flex flex-wrap items-end justify-between gap-4">
+              <h2 className="font-display text-[clamp(28px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">From the companies</h2>
+              <Link to="/campaigns" className="rounded-[10px] border-[1.5px] border-foreground px-3.5 py-2 text-sm font-bold">All campaigns</Link>
             </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              {campaigns.slice(0, 4).map((c) => <Reveal key={c.id}><CampaignCard campaign={c} /></Reveal>)}
+            </div>
+          </Wrap>
+        </section>
+      )}
+
+      {/* Companies strip: only once there is more than nothing to show */}
+      {strip.length > 0 && (
+        <section aria-label="Companies on the platform" className="overflow-hidden border-y border-border py-5">
+          <div className="kj-marq flex w-max gap-12">
+            {[0, 1, 2, 3].map((k) => (
+              <div key={k} className="flex gap-12">
+                {strip.map((c) => (
+                  <span key={`${k}-${c.id}`} className="flex items-center gap-3 whitespace-nowrap font-display text-lg font-extrabold uppercase text-muted-foreground sm:text-xl">
+                    {c.logo_url ? (
+                      <img src={c.logo_url} alt="" className="h-10 w-10 rounded-full object-cover" />
+                    ) : (
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary font-display text-base font-extrabold text-primary-foreground">{c.name.charAt(0)}</span>
+                    )}
+                    {c.name}
+                  </span>
+                ))}
+              </div>
+            ))}
           </div>
         </section>
       )}
 
-      {/* How it works */}
-      <section className="bg-background">
-        <div className="container py-12 md:py-20">
-          <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Buying is simple.</h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-3">
-            {[
-              { icon: Search, t: "Find it", d: "Browse events and movies, or search for exactly what you want." },
-              { icon: Wallet, t: "Pay with M-Pesa", d: "Pay to our till and send us the details. No card and no account needed." },
-              { icon: MailCheck, t: "Get your ticket", d: "Once we confirm your payment, your ticket lands in your inbox." },
-            ].map(({ icon: Icon, t, d }) => (
-              <div key={t} className="rounded-2xl border border-border bg-card p-6">
-                <Icon className="h-6 w-6 text-primary" />
-                <p className="mt-4 font-display text-lg font-semibold">{t}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{d}</p>
-              </div>
+      {/* Selling tickets */}
+      <section className="py-[52px] sm:py-[72px]">
+        <Wrap>
+          <h2 className="mb-7 max-w-[18ch] font-display text-[clamp(28px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Selling tickets? We hustle with you</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURES.map((f, i) => (
+              <Reveal key={f.t} delay={i * 70}>
+                <div className="flex min-h-[220px] flex-col gap-2.5 rounded-[18px] p-6 transition-transform duration-300 hover:-translate-y-1.5 hover:-rotate-[.6deg]" style={{ background: f.bg, color: f.fg }}>
+                  <h3 className="font-sans text-xl font-bold normal-case">{f.t}</h3>
+                  <p className="text-base">{f.d}</p>
+                </div>
+              </Reveal>
             ))}
           </div>
-          <p className="mt-8 text-sm text-muted-foreground">
-            Running an event or a venue? <Link to="/contact" className="font-semibold text-foreground underline underline-offset-4">Talk to us about selling tickets here</Link>.
-          </p>
-        </div>
+        </Wrap>
+      </section>
+
+      {/* Closing band */}
+      <section className="relative isolate overflow-hidden py-[88px] text-center sm:py-[110px]">
+        <div className="absolute inset-0 -z-10" style={{ background: "radial-gradient(50% 60% at 50% 100%, rgba(15,163,151,.7), transparent 70%), radial-gradient(40% 50% at 15% 10%, rgba(255,106,19,.4), transparent 70%), #07100f" }} />
+        <div className="kj-grain absolute inset-0 -z-10" />
+        <Wrap>
+          <h2 className="mx-auto max-w-[16ch] font-display text-[clamp(28px,5.5vw,76px)] font-extrabold uppercase leading-[1.02]">Join the movement. Find your night.</h2>
+          <p className="mb-7 mt-4 text-lg text-muted-foreground">Works on any browser, iPhone and Android.</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link to="/contact" className="rounded-[10px] bg-foreground px-5 py-3 font-bold text-background transition-transform hover:-translate-y-0.5">Sell tickets with us</Link>
+            <Link to="/events" className="rounded-[10px] border-[1.5px] border-foreground px-5 py-3 font-bold transition-transform hover:-translate-y-0.5">Explore events</Link>
+          </div>
+        </Wrap>
       </section>
     </Layout>
   );

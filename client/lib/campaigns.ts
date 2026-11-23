@@ -80,3 +80,17 @@ export async function getCampaignBySlug(slug: string): Promise<Campaign | null> 
   }
   return mapCampaign(data);
 }
+
+/** Campaigns that have finished, newest first (the "past campaigns" shelf). */
+export async function getPastCampaigns(limit = 6): Promise<Campaign[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("campaigns")
+    .select(CAMPAIGN_SELECT)
+    .eq("status", "published")
+    .not("finished_at", "is", null)
+    .order("finished_at", { ascending: false })
+    .limit(limit);
+  if (error || !data) return [];
+  return data.map(mapCampaign);
+}

@@ -1,102 +1,151 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import Reveal from "@/components/Reveal";
-import { BRAND } from "@/config/brand";
+import Wrap from "@/components/Wrap";
 import { getCreatives, type CreativeItem } from "@/lib/supabase";
 
-// Shown until the first creatives are added in the admin (Creatives tab), so the
-// page already looks finished and shows where each photo and title will sit.
-const PLACEHOLDERS: CreativeItem[] = ["#ff6a13", "#7c5cff", "#16c2a0", "#ff3d7f", "#f5b800", "#3d8bff"].map((color, i) => ({
-  id: `slot-${i}`,
-  name: "Name goes here",
-  craft: "Their craft",
-  work: null,
-  color,
-  photo_url: null,
-  sort_order: i,
+// Shown until the first creatives are added in the admin (Creatives tab).
+const PLACEHOLDERS: CreativeItem[] = ["#ff6a13", "#8a3fa8", "#0fa397", "#e3c25b", "#d9468f", "#3d6fd9"].map((color, i) => ({
+  id: `slot-${i}`, name: "Name goes here", craft: "Their craft", work: null, color, photo_url: null, sort_order: i,
 }));
 
-function Card({ c, i, placeholder }: { c: CreativeItem; i: number; placeholder: boolean }) {
-  const bg = c.color || "#ff6a13";
+function Fan({ items, placeholder }: { items: CreativeItem[]; placeholder: boolean }) {
+  const n = items.length;
+  const [cur, setCur] = useState(0);
+  const [w, setW] = useState(900);
+  const stage = useRef<HTMLDivElement>(null);
+  const paused = useRef(false);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const upd = () => setW(el.clientWidth || 900);
+    upd();
+    const ro = new ResizeObserver(upd);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const next = useCallback(() => setCur((c) => (c + 1) % n), [n]);
+  const prev = useCallback(() => setCur((c) => (c - 1 + n) % n), [n]);
+
+  useEffect(() => {
+    let reduce = false;
+    try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { /* ignore */ }
+    if (reduce || n < 2) return;
+    const id = window.setInterval(() => {
+      if (!paused.current && !document.hidden) next();
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, [n, next]);
+
+  const sp = Math.max(62, Math.min(190, w / 6.4));
+  const active = items[cur];
+
   return (
-    <Reveal delay={(i % 4) * 70}>
-      <figure className="group relative overflow-hidden rounded-2xl" style={{ background: bg }}>
-        <div className="aspect-[4/5] w-full">
-          {c.photo_url ? (
-            <img src={c.photo_url} alt={c.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-black/30">
-              <ImageIcon className="h-10 w-10" />
-            </div>
-          )}
-        </div>
-        <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-3 pt-12 sm:p-4 sm:pt-16">
-          <p className="font-display text-base font-bold leading-tight text-white sm:text-lg">{c.name}</p>
-          <p className="mt-0.5 text-[11px] font-bold uppercase tracking-[.18em] sm:text-xs" style={{ color: bg === "#f5b800" ? "#ffe27a" : "#fff", opacity: placeholder ? 0.6 : 0.9 }}>{c.craft}</p>
-          {c.work && <p className="mt-1 line-clamp-2 text-xs text-white/70">{c.work}</p>}
-        </figcaption>
-      </figure>
-    </Reveal>
+    <div onMouseEnter={() => (paused.current = true)} onMouseLeave={() => (paused.current = false)}>
+      <div ref={stage} className="relative mx-auto h-[min(112vw,520px)] w-full max-w-[1100px] sm:h-[520px]">
+        {items.map((c, i) => {
+          let d = i - cur;
+          if (d > n / 2) d -= n;
+          if (d < -n / 2) d += n;
+          const a = Math.abs(d);
+          const on = d === 0;
+          const side = Math.sign(d);
+          const x = d * sp + side * (on ? 0 : Math.min(46, w / 14));
+          const y = a * a * 14;
+          const style: React.CSSProperties = {
+            left: "50%",
+            width: "min(46vw, 250px)",
+            aspectRatio: "3 / 4.4",
+            transform: `translateX(calc(-50% + ${x}px)) translateY(${y}px) rotate(${d * 7}deg) scale(${on ? 1.12 : Math.max(0.7, 1 - a * 0.07)})`,
+            zIndex: 60 - a,
+            opacity: a > 4 ? 0 : 1,
+            pointerEvents: a > 4 ? "none" : "auto",
+            background: c.color || "#ff6a13",
+            transition: "transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s",
+          };
+          return (
+            <button
+              key={c.id}
+              type="button"
+              aria-label={`Show ${c.name}`}
+              onMouseEnter={() => setCur(i)}
+              onClick={() => setCur(i)}
+              className="absolute top-6 overflow-hidden rounded-[14px] shadow-[0_18px_40px_rgba(0,0,0,.28)]"
+              style={style}
+            >
+              {c.photo_url ? (
+                <img src={c.photo_url} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center text-black/30"><ImageIcon className="h-9 w-9" /></span>
+              )}
+            </button>
+          );
+        })}
+        {n > 1 && (
+          <>
+            <button type="button" onClick={prev} aria-label="Previous" className="absolute left-0 top-1/2 z-[70] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#0a0a0b] text-white transition-transform hover:scale-105"><ChevronLeft className="h-5 w-5" /></button>
+            <button type="button" onClick={next} aria-label="Next" className="absolute right-0 top-1/2 z-[70] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#0a0a0b] text-white transition-transform hover:scale-105"><ChevronRight className="h-5 w-5" /></button>
+          </>
+        )}
+      </div>
+      <div className="mt-4 text-center" aria-live="polite">
+        <p className="font-display text-xl font-extrabold uppercase text-[#0a0a0b]">{active.name}, {active.craft}</p>
+        {active.work && <p className="mt-1 text-[#0a0a0b]/70">{active.work}</p>}
+        {placeholder && <p className="mt-2 text-sm text-[#0a0a0b]/60">Photos and names appear here once they are added in the admin.</p>}
+      </div>
+    </div>
   );
 }
 
 export default function CreativesPage() {
   const [items, setItems] = useState<CreativeItem[] | null>(null);
-
   useEffect(() => {
-    let active = true;
-    void getCreatives().then((rows) => { if (active) setItems(rows); });
-    return () => { active = false; };
+    let alive = true;
+    void getCreatives().then((r) => alive && setItems(r)).catch(() => alive && setItems([]));
+    return () => { alive = false; };
   }, []);
-
   const real = items && items.length > 0;
-  const list = real ? items : PLACEHOLDERS;
+  const list = real ? items! : PLACEHOLDERS;
 
   return (
     <Layout>
-      <div className="bg-[#0a0a0b] text-[#f4f4f2]">
-        <section className="container pb-8 pt-12 md:pb-12 md:pt-20">
+      <section className="overflow-hidden bg-[#f2f0e8] py-12 text-[#0a0a0b] sm:py-[72px]">
+        <Wrap>
           <Reveal>
-            <p className="text-[11px] font-bold uppercase tracking-[.3em] text-[#ff6a13]">Creatives we've worked with</p>
+            <h1 className="mb-8 text-center font-display text-[clamp(34px,6vw,76px)] font-extrabold uppercase leading-[1.02]">Creatives</h1>
           </Reveal>
-          <Reveal delay={80}>
-            <h1 className="mt-4 max-w-3xl font-display text-5xl font-extrabold uppercase leading-[.95] tracking-tight sm:text-6xl md:text-8xl">
-              Let your creativity show.
-            </h1>
-          </Reveal>
-          <Reveal delay={160}>
-            <p className="mt-6 max-w-xl text-base leading-7 text-white/70 md:text-lg">
-              {BRAND.name} is a creative-centric platform. We shine a light on the people who make things worth showing up for.
+          {items !== null && <Fan items={list} placeholder={!real} />}
+        </Wrap>
+      </section>
+
+      <section className="py-[52px] sm:py-[72px]">
+        <Wrap>
+          <Reveal>
+            <p className="mx-auto max-w-[56ch] text-center text-xl leading-relaxed text-muted-foreground">
+              Hili is a creative-centric platform. We work with the photographers, filmmakers, designers, musicians and storytellers who make a night worth remembering, and we give their work a stage.
             </p>
           </Reveal>
-        </section>
+        </Wrap>
+      </section>
 
-        <section className="container pb-16 md:pb-24">
-          {items === null ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-white/5" />)}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {list.map((c, i) => <Card key={c.id} c={c} i={i} placeholder={!real} />)}
-            </div>
-          )}
-        </section>
+      <section className="border-y border-border bg-card py-[72px] text-center sm:py-24">
+        <Wrap>
+          <Reveal><h2 className="font-display text-[clamp(30px,6vw,84px)] font-extrabold uppercase leading-[1.02]">Shedding light on creativity</h2></Reveal>
+        </Wrap>
+      </section>
 
-        <section className="container pb-20">
-          <Reveal>
-            <div className="rounded-3xl border border-white/10 bg-white/[.04] p-6 text-center sm:p-10">
-              <p className="font-display text-2xl font-extrabold uppercase sm:text-4xl">Your name could be here.</p>
-              <p className="mx-auto mt-3 max-w-md text-white/60">Run an event, make something, or just have a big idea? Come and talk to us.</p>
-              <Link to="/contact" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#ff6a13] px-6 py-3.5 font-bold text-black transition-transform hover:-translate-y-0.5">
-                Say hi <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+      <section className="bg-primary py-[72px] text-center text-primary-foreground sm:py-24">
+        <Wrap>
+          <Reveal><h2 className="kj-syne text-[clamp(38px,9vw,130px)] leading-[.98]">Let your creativity show.</h2></Reveal>
+          <Reveal delay={100}>
+            <Link to="/contact" className="mt-8 inline-block rounded-[10px] bg-[#0a0a0b] px-7 py-4 font-bold text-white transition-transform hover:-translate-y-0.5">Get featured</Link>
           </Reveal>
-        </section>
-      </div>
+        </Wrap>
+      </section>
     </Layout>
   );
 }

@@ -114,27 +114,35 @@ function Login({ onLogin }: { onLogin: () => void }) {
     else onLogin();
   };
 
+  const [show, setShow] = useState(false);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0b0b0b] px-5">
-      <form onSubmit={(e) => void submit(e)} className="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b0b0b]">
-            <img src="/favicon.svg" alt="Hili" className="h-7 w-7 object-contain" />
-          </div>
-          <strong className="font-display text-xl">Hili Admin</strong>
-        </div>
-        <h1 className="mt-8 font-display text-3xl font-bold">Welcome back.</h1>
-        {err && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-        <label className="mt-6 block text-sm font-semibold">Email
-          <Input className="mt-2" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
-        </label>
-        <label className="mt-4 block text-sm font-semibold">Password
-          <Input className="mt-2" type="password" value={pw} onChange={e => setPw(e.target.value)} required />
-        </label>
-        <Button className="mt-6 h-12 w-full bg-[#c1e51a] text-black hover:bg-[#b1d410]" disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
-        </Button>
-      </form>
+    <div className="grid min-h-screen bg-background text-foreground md:grid-cols-2">
+      <div className="relative isolate flex flex-col justify-between overflow-hidden p-6 sm:p-10">
+        <div className="kj-drift absolute -inset-[20%] -z-10" style={{ background: "radial-gradient(40% 50% at 20% 30%, rgba(255,106,19,.6), transparent 70%), radial-gradient(45% 55% at 80% 70%, rgba(138,63,168,.5), transparent 70%), #0a0a0b" }} />
+        <a href="/" className="flex items-center gap-2.5 font-display text-lg font-extrabold">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">K</span>Kuja by Hili
+        </a>
+        <h1 className="my-10 font-display text-[clamp(38px,8vw,84px)] font-extrabold uppercase leading-[1.02]">Welcome <em className="block not-italic text-primary">back.</em></h1>
+        <p className="hidden max-w-[34ch] text-muted-foreground md:block">Your campaigns, events and ticket sales are right where you left them.</p>
+      </div>
+      <div className="flex items-center justify-center p-5 sm:p-10">
+        <form onSubmit={(e) => void submit(e)} className="w-full max-w-md rounded-[18px] border border-border bg-card p-6 sm:p-8">
+          <h2 className="font-display text-2xl font-extrabold uppercase">Log in</h2>
+          {err && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{err}</p>}
+          <label className="mt-6 block text-sm font-semibold">Email
+            <Input className="mt-2" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required />
+          </label>
+          <label className="mt-4 block text-sm font-semibold">Password
+            <Input className="mt-2" type={show ? "text" : "password"} autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} required />
+          </label>
+          <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+            <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show password
+          </label>
+          <Button className="mt-6 h-12 w-full bg-primary font-bold text-primary-foreground hover:bg-primary/90" disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }
@@ -193,7 +201,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   }, [onLogout]);
 
   return (
-    <div className="min-h-screen bg-[#f4f4ef] text-[#0b0b0b]">
+    <div className="theme-light min-h-screen bg-[#f4f4ef] text-[#0b0b0b]">
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[#0b0b0b] p-6 text-white lg:flex">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c1ff1a]">

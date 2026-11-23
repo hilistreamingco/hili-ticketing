@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "sans-serif"],
-        display: ["Sora", "sans-serif"],
+        sans: ["DM Sans", "system-ui", "sans-serif"],
+        display: ["Unbounded", "system-ui", "sans-serif"],
       },
       boxShadow: {
         soft: "0 8px 30px -8px rgb(20 20 30 / 0.12)",

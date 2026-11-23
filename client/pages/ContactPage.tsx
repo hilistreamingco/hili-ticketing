@@ -1,62 +1,86 @@
-import { ArrowLeft, AtSign, Mail, MessageCircle } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import Layout from "@/components/layout/Layout";
+import Wrap, { Eyebrow } from "@/components/Wrap";
 import { BRAND } from "@/config/brand";
+import { sendContactMessage } from "@/lib/supabase";
 
-// No form on purpose: messages go straight to the team's own email, so the site has nothing to send,
-// store or keep running for this page.
-const EMAIL = BRAND.contactEmail;
-const WHATSAPP_NUMBER = BRAND.whatsappNumber;
-const WHATSAPP_DISPLAY = BRAND.whatsappDisplay;
-const WHATSAPP_MESSAGE = encodeURIComponent(`Hi ${BRAND.name}! I have a question about events and tickets.`);
+const field = "mt-1.5 w-full rounded-[10px] border border-border bg-background px-3.5 py-3 text-base outline-none transition-colors focus:border-primary";
+const lab = "block text-xs font-bold uppercase tracking-wider text-muted-foreground";
 
 export default function ContactPage() {
+  const [form, setForm] = useState({ name: "", company: "", contact: "", message: "", website: "" });
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState("");
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState("sending"); setError("");
+    try {
+      await sendContactMessage(form);
+      setState("sent");
+      setForm({ name: "", company: "", contact: "", message: "", website: "" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send that. Please WhatsApp us.");
+      setState("idle");
+    }
+  };
+
+  const rows = [
+    { k: "Email", v: BRAND.contactEmail, href: `mailto:${BRAND.contactEmail}` },
+    { k: "WhatsApp", v: BRAND.whatsappDisplay, href: `https://wa.me/${BRAND.whatsappNumber}` },
+    { k: "Call", v: BRAND.whatsappDisplay, href: `tel:+${BRAND.whatsappNumber}` },
+  ];
+
   return (
     <Layout>
-      <div className="container max-w-2xl py-16 md:py-24">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <ArrowLeft className="h-4 w-4" /> Back home
-        </Link>
-        <p className="mt-10 text-[10px] font-semibold uppercase tracking-[.3em] text-primary">Get in touch</p>
-        <h1 className="mt-3 font-display text-5xl font-bold tracking-tight">We're here to help.</h1>
-        <p className="mt-4 max-w-lg leading-7 text-muted-foreground">
-          Questions about an event, an order, or selling tickets with us? Reach out and we'll get back to you.
-        </p>
+      <section className="py-12 sm:py-[72px]">
+        <Wrap>
+          <Eyebrow>Sell tickets with us</Eyebrow>
+          <h1 className="mb-4 mt-3 font-display text-[clamp(34px,6vw,76px)] font-extrabold uppercase leading-[1.02]">Let's talk</h1>
+          <p className="mb-9 max-w-[52ch] text-lg text-muted-foreground">Got an event, a film night or a whole campaign? Tell us what you are planning and we will work out the rest together.</p>
 
-        <div className="mt-10 space-y-3">
-          <a href={`mailto:${EMAIL}`} className="flex items-center gap-4 rounded-3xl border border-border bg-card p-6 shadow-card transition-colors hover:border-foreground/40">
-            <Mail className="h-6 w-6 shrink-0 text-primary" />
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</span>
-              <span className="mt-0.5 block font-display text-lg font-bold">{EMAIL}</span>
-            </span>
-          </a>
-          <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_MESSAGE}`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-4 rounded-3xl border border-border bg-card p-6 shadow-card transition-colors hover:border-foreground/40"
-          >
-            <MessageCircle className="h-6 w-6 shrink-0 text-primary" />
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">WhatsApp</span>
-              <span className="mt-0.5 block font-display text-lg font-bold">{WHATSAPP_DISPLAY}</span>
-            </span>
-          </a>
-          <a href={BRAND.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-3xl border border-border bg-card p-6 shadow-card transition-colors hover:border-foreground/40">
-            <AtSign className="h-6 w-6 shrink-0 text-primary" />
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Instagram</span>
-              <span className="mt-0.5 block font-display text-lg font-bold">Instagram</span>
-            </span>
-          </a>
-        </div>
+          <div className="grid items-start gap-8 md:grid-cols-[1.3fr_1fr]">
+            <div className="rounded-[18px] border border-border bg-card p-5 sm:p-6 md:order-2">
+              <h3 className="mb-3.5 font-display text-xl font-extrabold uppercase">Reach us</h3>
+              <div className="grid gap-3.5 text-[15px]">
+                {rows.map((r) => (
+                  <div key={r.k} className="flex flex-wrap justify-between gap-3">
+                    <span className="text-muted-foreground">{r.k}</span>
+                    <a href={r.href} target={r.k === "WhatsApp" ? "_blank" : undefined} rel="noreferrer" className="font-bold underline underline-offset-2">{r.v}</a>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-xs text-muted-foreground">Replies come from the Hili team inbox.</p>
+            </div>
 
-        <div className="mt-8 rounded-3xl bg-muted p-6 text-sm leading-7 text-muted-foreground">
-          <p className="font-semibold text-foreground">About a ticket order?</p>
-          <p className="mt-1">Include your <strong className="text-foreground">order number</strong> and your <strong className="text-foreground">M-Pesa transaction code</strong> so we can find your payment quickly.</p>
-        </div>
-      </div>
+            <form onSubmit={(e) => void submit(e)} className="rounded-[18px] border border-border bg-card p-5 sm:p-6 md:order-1">
+              <h3 className="mb-3.5 font-display text-xl font-extrabold uppercase">Or drop us a note</h3>
+              {state === "sent" ? (
+                <div className="rounded-xl bg-green-500/10 p-4 text-green-300">
+                  <p className="font-bold">Got it. Thank you!</p>
+                  <p className="mt-1 text-sm">Hili gets back to you within an hour, unless we are stuck in traffic 😂</p>
+                  <button type="button" onClick={() => setState("idle")} className="mt-3 text-sm font-bold underline">Send another</button>
+                </div>
+              ) : (
+                <>
+                  <label className={lab}>Your name<input required value={form.name} onChange={set("name")} className={field} autoComplete="name" /></label>
+                  <label className={`${lab} mt-4`}>Company or event<input value={form.company} onChange={set("company")} placeholder="e.g. Prestige Cinemas" className={field} /></label>
+                  <label className={`${lab} mt-4`}>Phone or email<input required value={form.contact} onChange={set("contact")} className={field} autoComplete="email" /></label>
+                  <label className={`${lab} mt-4`}>What are you planning?<textarea rows={4} value={form.message} onChange={set("message")} className={field} /></label>
+                  {/* Honeypot: people never see or fill this. */}
+                  <input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+                  {error && <p className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
+                  <button disabled={state === "sending"} className="mt-5 w-full rounded-[10px] bg-primary px-5 py-3.5 font-bold text-primary-foreground transition-transform hover:-translate-y-0.5 disabled:opacity-60">
+                    {state === "sending" ? "Sending…" : "Send it"}
+                  </button>
+                  <p className="mt-3 text-sm text-muted-foreground">Hili gets back to you within an hour, unless we are stuck in traffic 😂</p>
+                </>
+              )}
+            </form>
+          </div>
+        </Wrap>
+      </section>
     </Layout>
   );
 }
