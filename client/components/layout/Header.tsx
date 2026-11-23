@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
@@ -13,9 +14,9 @@ export const NAV_LINKS = [
 
 export function Wordmark() {
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
       <img src="/favicon.svg" alt="Hili" className="h-[38px] w-[38px] rounded-[9px] object-cover" />
-      <span className="font-display text-[15px] font-extrabold uppercase tracking-tight sm:text-xl">{BRAND.name}</span>
+      <span className="whitespace-nowrap font-display text-[15px] font-extrabold uppercase tracking-tight sm:text-xl">{BRAND.name}</span>
     </span>
   );
 }
@@ -53,7 +54,7 @@ export default function Header() {
 
         <div className="flex items-center gap-2.5">
           <Link to="/organisers" className={`${outlineBtn} hidden whitespace-nowrap xl:inline-flex`}>Organisers</Link>
-          <Link to="/contact" className={`${outlineBtn} hidden whitespace-nowrap md:inline-flex`}>Contact us</Link>
+          <Link to="/contact" className={`${outlineBtn} hidden whitespace-nowrap lg:inline-flex`}>Contact us</Link>
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -65,7 +66,7 @@ export default function Header() {
         </div>
       </div>
 
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-[80] flex flex-col gap-2 overflow-y-auto bg-background px-6 pb-8 pt-6">
           <button
             type="button"
@@ -83,7 +84,8 @@ export default function Header() {
             <Link to="/organisers" className="inline-flex h-12 items-center justify-center rounded-[12px] border-[1.5px] border-foreground text-base font-bold">Organisers</Link>
             <Link to="/contact" className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary text-base font-bold text-primary-foreground">Contact us</Link>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </header>
   );

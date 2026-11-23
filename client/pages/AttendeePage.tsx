@@ -62,7 +62,7 @@ export default function AttendeePage() {
 
   if (loading) {
     return (
-      <Layout>
+      <Layout hideFooter>
         <div className="flex min-h-[60vh] items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-foreground/40" />
         </div>
@@ -133,7 +133,7 @@ export default function AttendeePage() {
   };
 
   return (
-    <Layout>
+    <Layout hideFooter>
       <div className="container max-w-3xl py-12 md:py-20">
         <Link to={isCinema ? `/seats/${event.slug}` : `/tickets/${event.slug}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowLeft className="h-4 w-4" /> {isCinema ? "Back to seats" : "Back to tickets"}
@@ -216,14 +216,14 @@ export default function AttendeePage() {
           </label>
         </div>
 
-        <div className="mt-8 flex items-center justify-between rounded-2xl bg-muted p-5">
+        <div className="mt-8 flex flex-col gap-4 rounded-2xl bg-muted p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm text-muted-foreground">
               Total{isCinema ? ` · ${quantity} seat${quantity > 1 ? "s" : ""} × ${formatPrice(unitPrice)}` : ""}
             </p>
-            <p className="font-display text-2xl font-bold">{formatPrice(total)}</p>
+            <p className="whitespace-nowrap font-display text-2xl font-bold">{formatPrice(total)}</p>
           </div>
-          <Button asChild disabled={!canContinue}>
+          <Button asChild disabled={!canContinue} className="h-12 w-full whitespace-nowrap sm:w-auto">
             <Link to={canContinue ? checkoutUrl() : "#"}>
               Proceed to payment <ArrowRight className="ml-2 h-4 w-4" />
             </Link>

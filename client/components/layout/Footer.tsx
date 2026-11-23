@@ -50,6 +50,8 @@ export default function Footer() {
 
   return (
     <>
+      {/* Colour fade into the orange footer, on every page */}
+      <div aria-hidden="true" className="h-24 bg-gradient-to-b from-background via-[#3a1a0a] to-primary sm:h-32" />
       <footer className="bg-primary px-3.5 pt-3.5">
         <div className="relative overflow-hidden rounded-t-[28px] bg-[#171a14] px-5 pt-12 sm:px-7">
           <div
@@ -66,7 +68,6 @@ export default function Footer() {
             <div className="order-3 text-center md:order-none md:text-right">
               <div className="mb-3.5 text-[11px] uppercase tracking-[.18em] text-muted-foreground">Follow on</div>
               {socials.map((s) => <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className={`${linkCls} md:hover:-translate-x-1`}>{s.label}</a>)}
-              <Link to="/organisers" className={`${linkCls} md:hover:-translate-x-1`}>Organisers</Link>
             </div>
           </div>
 

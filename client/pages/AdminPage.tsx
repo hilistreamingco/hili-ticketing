@@ -174,6 +174,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   useEffect(() => {
     if (isCompany && tab !== "Campaigns" && tab !== "Events") setTab("Campaigns");
   }, [isCompany, tab]);
+  useEffect(() => { if (params.get("tab") === "payment" && !isCompany) setTab("Payment config"); }, [params, isCompany]);
   const openEvent = (id: string) => { setTab("Events"); selectEvent(id); };
 
   // Auto-logout after 30 minutes of inactivity
@@ -972,6 +973,7 @@ function EventEditor({
   const fileRef = useRef<HTMLInputElement>(null);
   const file2Ref = useRef<HTMLInputElement>(null);
   const editorMe = useMe();
+  const [, setSearch] = useSearchParams();
 
   const showMsg = (text: string, ok: boolean) => {
     setMsg({ text, ok });
@@ -1316,6 +1318,12 @@ function EventEditor({
               </p>
             </div>
 
+            {row?.id && editorMe?.role !== "company_admin" && (
+              <button type="button" onClick={() => setSearch({ event: row.id, tab: "payment" })}
+                className="mt-5 inline-flex items-center rounded-full border border-black/15 px-4 py-2 text-sm font-semibold hover:bg-black/5">
+                Set the till or paybill number for this event
+              </button>
+            )}
             <div className="mt-5">
               <p className="mb-2 text-sm font-semibold">Show this on</p>
               <Segmented<"events" | "movies" | "both">

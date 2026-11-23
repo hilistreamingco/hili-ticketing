@@ -99,6 +99,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           theme: fields.theme ?? {},
           settings: fields.settings ?? {},
           event_type: eventType,
+          ...(fields.listing && fields.listing !== 'events' ? { listing: fields.listing } : {}),
           seat_layout_id: seatLayoutId,
           pricing_mode: pricingMode,
           ticket_prefix: ticketPrefix,

@@ -24,10 +24,9 @@ const CHIPS: { id: Kind; label: string }[] = [
 ];
 
 const FEATURES = [
-  { t: "Seat maps", d: "Guests pick their exact seat. Taken seats cannot be clicked.", bg: "#e3c25b", fg: "#0a0a0b" },
-  { t: "M-Pesa checkout", d: "Fast on a phone. Your till, your money.", bg: "#0fa397", fg: "#0a0a0b" },
-  { t: "Creator codes", d: "A code per creator, with a sales report for each.", bg: "#f26a1b", fg: "#0a0a0b" },
-  { t: "Campaign pages", d: "Your own page, logo and banner, with all your events in one place.", bg: "#8a3fa8", fg: "#ffffff" },
+  { t: "Football watch parties", d: "Big screen, loud crowd, cold drinks. Catch every goal with your people.", bg: "linear-gradient(145deg,#0b8f4d,#1fd37a)", fg: "#04140b", to: "/events" },
+  { t: "Movie marathons", d: "Back-to-back films, comfy seats and all the popcorn you can carry.", bg: "linear-gradient(145deg,#5a2bd9,#d9468f)", fg: "#ffffff", to: "/movies" },
+  { t: "DJ nights", d: "Strong sets, good lighting and a dance floor that does not quit.", bg: "linear-gradient(145deg,#ff6a13,#ffc21a)", fg: "#1a0c00", to: "/events" },
 ];
 
 export default function Index() {
@@ -210,14 +209,14 @@ export default function Index() {
       {/* Selling tickets */}
       <section className="py-[52px] sm:py-[72px]">
         <Wrap>
-          <h2 className="mb-7 max-w-[18ch] font-display text-[clamp(28px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Selling tickets? We hustle with you</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 className="mb-7 max-w-[22ch] font-display text-[clamp(26px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Looking for something exciting? Kuja ujionee</h2>
+          <div className="grid gap-4 md:grid-cols-3">
             {FEATURES.map((f, i) => (
               <Reveal key={f.t} delay={i * 70}>
-                <div className="flex min-h-[220px] flex-col gap-2.5 rounded-[18px] p-6 transition-transform duration-300 hover:-translate-y-1.5 hover:-rotate-[.6deg]" style={{ background: f.bg, color: f.fg }}>
-                  <h3 className="font-sans text-xl font-bold normal-case">{f.t}</h3>
+                <Link to={f.to} className="flex min-h-[220px] flex-col gap-2.5 rounded-[18px] p-6 transition-transform duration-300 hover:-translate-y-1.5 hover:-rotate-[.6deg]" style={{ background: f.bg, color: f.fg }}>
+                  <h3 className="font-display text-2xl font-extrabold uppercase leading-tight">{f.t}</h3>
                   <p className="text-base">{f.d}</p>
-                </div>
+                </Link>
               </Reveal>
             ))}
           </div>
@@ -226,10 +225,9 @@ export default function Index() {
 
       {/* Closing band */}
       <section className="relative isolate overflow-hidden py-[88px] text-center sm:py-[110px]">
-        <div className="kj-drift absolute -inset-x-[10%] inset-y-0 -z-10" style={{ background: "radial-gradient(45% 55% at 12% 20%, rgba(138,63,168,.6), transparent 70%), radial-gradient(45% 55% at 88% 35%, rgba(15,163,151,.55), transparent 70%), radial-gradient(60% 50% at 50% 100%, rgba(255,106,19,.8), transparent 75%), #0a0a0b" }} />
+        <div className="kj-drift absolute -inset-x-[10%] inset-y-0 -z-10" style={{ background: "radial-gradient(45% 55% at 12% 20%, rgba(138,63,168,.6), transparent 70%), radial-gradient(45% 55% at 88% 35%, rgba(15,163,151,.55), transparent 70%), radial-gradient(60% 50% at 50% 100%, rgba(255,106,19,.35), transparent 75%), #0a0a0b" }} />
         <div className="kj-grain absolute inset-0 -z-10" />
-        {/* Fades down into the orange footer */}
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-b from-transparent to-primary" />
+
         <Wrap>
           <h2 className="mx-auto max-w-[16ch] font-display text-[clamp(28px,5.5vw,76px)] font-extrabold uppercase leading-[1.02]">Join the movement. Find your night.</h2>
           <div className="mb-7" />

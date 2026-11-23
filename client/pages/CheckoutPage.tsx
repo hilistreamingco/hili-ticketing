@@ -137,7 +137,7 @@ function ConfirmationScreen({
   seats: string[];
 }) {
   return (
-    <Layout>
+    <Layout hideFooter>
       <div className="container flex min-h-[80vh] max-w-xl flex-col items-center justify-center py-20 text-center">
         <CheckCircle2 className="h-16 w-16 text-primary" />
         <p className="mt-7 text-[10px] font-semibold uppercase tracking-[.3em] text-primary">
@@ -305,7 +305,7 @@ export default function CheckoutPage() {
 
   if (loading) {
     return (
-      <Layout>
+      <Layout hideFooter>
         <div className="flex min-h-[60vh] items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-foreground/40" />
         </div>
@@ -439,7 +439,7 @@ export default function CheckoutPage() {
   };
 
   return (
-    <Layout>
+    <Layout hideFooter>
       <div className="container max-w-2xl py-12 md:py-20">
         <Link
           to={seatMode ? `/attendee/${event.slug}?mode=seats` : `/attendee/${event.slug}?ticket=${ticket!.id}`}
