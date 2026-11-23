@@ -52,6 +52,7 @@ export default function VideoBackdrop({
           playsInline
           preload="metadata"
           onPlaying={() => setReady(true)}
+          onLoadedData={() => setReady(true)}
           onError={() => setReady(false)}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
         />

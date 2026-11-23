@@ -19,6 +19,7 @@ import {
   formatEventTime,
   type HiliEvent,
 } from "@/lib/events";
+import EmptyState from "@/components/EmptyState";
 import { getCampaigns, type Campaign } from "@/lib/campaigns";
 import { getSiteSettings } from "@/lib/supabase";
 import { BRAND } from "@/config/brand";
@@ -198,17 +199,15 @@ export default function Index() {
           </Reveal>
 
           {shown.length === 0 ? (
-            <div className="mt-10 rounded-2xl border border-dashed border-border p-10 text-center">
-              <p className="font-display text-xl font-semibold">
-                {query || when !== "all" ? "Nothing matches that." : "No events right now."}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {query || when !== "all" ? "Try another word or a different day." : "New ones land here as soon as they are announced."}
-              </p>
-              {(query || when !== "all") && (
+            query || when !== "all" ? (
+              <div className="mt-8 rounded-2xl border border-dashed border-border px-5 py-10 text-center sm:p-10">
+                <p className="font-display text-xl font-semibold">Nothing matches that.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Try another word or a different day.</p>
                 <Button variant="outline" className="mt-5" onClick={() => { setQuery(""); setWhen("all"); }}>Clear search</Button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <EmptyState kind="events" />
+            )
           ) : (
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((e, i) => <Reveal key={e.id} delay={(i % 3) * 70}><EventCard event={e} /></Reveal>)}
@@ -225,12 +224,18 @@ export default function Index() {
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {campaigns.map((c) => (
                 <Link key={c.id} to={`/campaign/${c.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-transform duration-300 hover:-translate-y-1">
-                  {c.posterPath ? (
-                    <div className="aspect-[4/3] overflow-hidden"><img src={c.posterPath} alt={c.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
+                  {c.bannerUrl || c.posterPath ? (
+                    <div className="aspect-[4/3] overflow-hidden"><img src={(c.bannerUrl || c.posterPath) as string} alt={c.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
                   ) : (
-                    <div className="flex aspect-[4/3] items-center justify-center bg-primary/10"><Sparkles className="h-10 w-10 text-primary" /></div>
+                    <div className="flex aspect-[4/3] items-center justify-center" style={{ background: `linear-gradient(135deg, ${c.accent}, #1a1208)` }}><Sparkles className="h-10 w-10 text-black/70" /></div>
                   )}
                   <div className="flex flex-1 flex-col p-5">
+                    {c.company && (
+                      <span className="mb-3 inline-flex w-fit items-center gap-2 rounded-full bg-black/85 py-1 pl-1 pr-3 text-xs font-semibold text-white">
+                        {c.company.logoUrl ? <img src={c.company.logoUrl} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-black" style={{ background: c.accent }}>{c.company.name.charAt(0)}</span>}
+                        {c.company.name}
+                      </span>
+                    )}
                     <h3 className="font-display text-xl font-bold leading-snug">{c.name}</h3>
                     {c.shortDescription && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{c.shortDescription}</p>}
                     <p className="mt-auto pt-4 text-sm font-semibold text-primary group-hover:underline">See what's inside <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></p>

@@ -19,6 +19,8 @@ import SeatSelectionPage from "./pages/SeatSelectionPage";
 import AttendeePage from "./pages/AttendeePage";
 import CheckoutPage from "./pages/CheckoutPage";
 import ContactPage from "./pages/ContactPage";
+import CreativesPage from "./pages/CreativesPage";
+import EmptyState from "@/components/EmptyState";
 import { TermsPage, PrivacyPage } from "./pages/LegalPages";
 import AdminPage from "./pages/AdminPage";
 import PrestigePage from "./pages/PrestigePage";
@@ -104,7 +106,7 @@ function EventsPage() {
         <h1 className="mt-2 font-display text-4xl font-bold tracking-tight">All events</h1>
         <p className="mt-3 max-w-lg text-muted-foreground">Find something to look forward to, from Nairobi nights to coastal weekends.</p>
         {loading && <p className="mt-10 text-sm text-muted-foreground">Loading events…</p>}
-        {!loading && events.length === 0 && <p className="mt-10 text-sm text-muted-foreground">No events yet. Check back soon.</p>}
+        {!loading && events.length === 0 && <EmptyState kind="events" />}
         <div className="mt-10 space-y-12">
           {groups.map((group) => (
             <div key={group.date || "tba"}>
@@ -140,6 +142,7 @@ function App() {
     <Route path="/terms" element={<TermsPage />} />
     <Route path="/privacy" element={<PrivacyPage />} />
     <Route path="/contact" element={<ContactPage />} />
+    <Route path="/creatives" element={<CreativesPage />} />
     <Route path="/my-tickets" element={<PlaceholderPage title="Your tickets, all in one place" description="Sign in to see upcoming events, digital tickets, and QR codes." icon={TicketCheck} />} />
     <Route path="/create-event" element={<PlaceholderPage title="Create something people will remember" description="The event creation studio is being prepared for organizers." icon={CalendarDays} />} />
     <Route path="/login" element={<PlaceholderPage title="Welcome back" description="Account login and registration will be available here." icon={LogIn} />} />

@@ -78,6 +78,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           banner_url: body.banner_url ?? null,
           banner_video_url: body.banner_video_url ?? null,
           accent: body.accent ?? null,
+          end_date: /^\d{4}-\d{2}-\d{2}$/.test(String(body.end_date ?? '')) ? body.end_date : null,
         })
         .select()
         .single();
@@ -106,6 +107,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       for (const k of ['name', 'short_description', 'description', 'poster_path', 'status', 'sort_order', 'banner_url', 'banner_video_url', 'accent']) {
         if (k in body) fields[k] = body[k];
       }
+      if ('end_date' in body) {
+        const d = body.end_date ? String(body.end_date) : null;
+        if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return res.status(400).json({ error: 'End date must look like 2026-12-31' });
+        fields.end_date = d;
+      }
+      // Finish or reopen the campaign. Finishing also finishes its events.
+      const finishing = 'finished' in body ? Boolean(body.finished) : null;
+      if (finishing === true) fields.finished_at = new Date().toISOString();
+      if (finishing === false) fields.finished_at = null;
       if (fields.accent && !/^#[0-9a-fA-F]{6}$/.test(String(fields.accent))) {
         return res.status(400).json({ error: 'Accent must be a colour like #ff6a13' });
       }
@@ -123,6 +133,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (error) throw error;
       if (fields.company_id) {
         await supabase.from('events').update({ company_id: fields.company_id }).eq('campaign_id', id);
+      }
+      if (finishing === true) {
+        await supabase.from('events')
+          .update({ finished_at: new Date().toISOString(), sales_override: 'closed' })
+          .eq('campaign_id', id).is('finished_at', null);
+      }
+      if (finishing === false) {
+        await supabase.from('events').update({ finished_at: null, sales_override: 'auto' }).eq('campaign_id', id);
       }
       return res.json({ campaign: data });
     }

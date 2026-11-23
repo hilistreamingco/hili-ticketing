@@ -29,6 +29,14 @@ export interface TicketData {
   orderNumber?: string;
   /** The person who paid, shown when they are not the person on the ticket. */
   purchaserName?: string;
+  /** Who is running it (e.g. "Prestige Cinemas"). Shown in the header instead of the platform name. */
+  companyName?: string;
+  /** The campaign this event belongs to. */
+  campaignName?: string;
+  /** Campaign colour, e.g. "#ff6a13". Falls back to the platform colour. */
+  accent?: string | null;
+  /** A free creator pass: says so on the ticket, with a non-redeemable note. */
+  creatorPass?: boolean;
 }
 
 const PAGE_W = 210;
@@ -43,6 +51,16 @@ const BOTTOM_BAND = 6.5;
 const BG: [number, number, number] = [11, 11, 11];
 const LIME: [number, number, number] = [193, 255, 26];
 const WHITE: [number, number, number] = [255, 255, 255];
+// The colour used for bands and labels. It is set per ticket from the campaign.
+let ACCENT: [number, number, number] = LIME;
+
+function hexToRgb(hex?: string | null): [number, number, number] | null {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const isDark = (c: [number, number, number]) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] < 120;
 const GREY: [number, number, number] = [150, 150, 150];
 const SUPPORT_EMAIL = 'hilistreaming.co@gmail.com';
 
@@ -99,7 +117,7 @@ function fitText(doc: jsPDF, text: string, maxWidth: number, start: number, min:
 }
 
 function label(doc: jsPDF, text: string, x: number, y: number, align: 'left' | 'center' | 'right' = 'left') {
-  doc.setTextColor(...LIME);
+  doc.setTextColor(...ACCENT);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6);
   doc.text(text, x, y, { align });
@@ -117,6 +135,8 @@ export async function generateTicketPDF(tickets: TicketData[]): Promise<Blob> {
   for (let i = 0; i < tickets.length; i++) {
     if (i > 0) doc.addPage([PAGE_W, PAGE_H], 'landscape');
     const t = tickets[i];
+    ACCENT = hexToRgb(t.accent) ?? LIME;
+    const ink: [number, number, number] = isDark(ACCENT) ? [255, 255, 255] : [0, 0, 0];
 
     const eventName = pdfSafe(t.eventName).toUpperCase() || 'EVENT';
     const attendee = pdfSafe(t.attendeeName).toUpperCase();
@@ -130,16 +150,18 @@ export async function generateTicketPDF(tickets: TicketData[]): Promise<Blob> {
     // Background and top / bottom bands
     doc.setFillColor(...BG);
     doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
-    doc.setFillColor(...LIME);
+    doc.setFillColor(...ACCENT);
     doc.rect(0, 0, PAGE_W, TOP_BAND, 'F');
     doc.rect(0, PAGE_H - BOTTOM_BAND, PAGE_W, BOTTOM_BAND, 'F');
 
-    doc.setTextColor(0, 0, 0);
+    doc.setTextColor(...ink);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    doc.text(BRAND.name.toUpperCase(), LEFT, 6.7);
+    const who = pdfSafe(t.companyName) || BRAND.name;
+    const headerLeft = [who, pdfSafe(t.campaignName)].filter(Boolean).join('  |  ').toUpperCase();
+    doc.text(fitText(doc, headerLeft, 120, 8.5, 6), LEFT, 6.7);
     doc.setFontSize(7);
-    doc.text(seat ? 'CINEMA TICKET  |  ADMIT ONE' : 'ADMIT ONE', PAGE_W - LEFT, 6.7, { align: 'right' });
+    doc.text(t.creatorPass ? 'CREATOR PASS  |  ADMIT ONE' : seat ? 'CINEMA TICKET  |  ADMIT ONE' : 'ADMIT ONE', PAGE_W - LEFT, 6.7, { align: 'right' });
 
     // Tear line with notches
     doc.setDrawColor(...GREY);
@@ -195,7 +217,7 @@ export async function generateTicketPDF(tickets: TicketData[]): Promise<Blob> {
 
     if (seat) {
       label(doc, 'SEAT', col2, row3);
-      doc.setTextColor(...LIME);
+      doc.setTextColor(...ACCENT);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(24);
       doc.text(seat.label, col2, row3 + 9);
@@ -205,14 +227,15 @@ export async function generateTicketPDF(tickets: TicketData[]): Promise<Blob> {
       doc.text(`ROW ${seat.row}  |  SEAT ${seat.seat}`, col2 + 24, row3 + 8.6);
     } else {
       label(doc, 'TICKET', col2, row3);
-      value(doc, (tier || 'General admission').toUpperCase(), col2, row3 + 6, colW, 13);
+      value(doc, (t.creatorPass ? 'CREATOR PASS' : tier || 'General admission').toUpperCase(), col2, row3 + 6, colW, 13);
     }
 
     // Small print
     const bookedBy = pdfSafe(t.purchaserName);
     const small: string[] = [];
     if (bookedBy && bookedBy.toLowerCase() !== pdfSafe(t.attendeeName).toLowerCase()) small.push(`Booked by ${bookedBy}`);
-    if (t.orderNumber) small.push(`Order ${pdfSafe(t.orderNumber)}`);
+    if (t.orderNumber) small.push(`${t.creatorPass ? 'Pass' : 'Order'} ${pdfSafe(t.orderNumber)}`);
+    if (t.creatorPass) small.unshift('Creator pass. Non-redeemable: no cash value, cannot be exchanged or refunded');
     if (small.length) {
       doc.setTextColor(...GREY);
       doc.setFont('helvetica', 'normal');
@@ -235,7 +258,7 @@ export async function generateTicketPDF(tickets: TicketData[]): Promise<Blob> {
       console.error('QR generation error:', err);
     }
 
-    doc.setTextColor(...LIME);
+    doc.setTextColor(...ACCENT);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.5);
     doc.text('SCAN AT ENTRY', STUB_CX, 68, { align: 'center' });
@@ -246,18 +269,42 @@ export async function generateTicketPDF(tickets: TicketData[]): Promise<Blob> {
     doc.text(numberText, STUB_CX, 76, { align: 'center' });
 
     doc.setFontSize(7.5);
-    doc.setTextColor(...(seat ? LIME : GREY));
-    doc.text(seat ? `SEAT ${seat.label}` : fitText(doc, (tier || '').toUpperCase(), 46, 7.5, 6), STUB_CX, 82, { align: 'center' });
+    doc.setTextColor(...(seat ? ACCENT : GREY));
+    doc.text(seat ? `SEAT ${seat.label}` : fitText(doc, (t.creatorPass ? 'CREATOR PASS' : tier || '').toUpperCase(), 46, 7.5, 6), STUB_CX, 82, { align: 'center' });
 
     // ── Bottom band ──────────────────────────────────────────────────────
-    doc.setTextColor(0, 0, 0);
+    doc.setTextColor(...ink);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6);
     doc.text(`Support: ${SUPPORT_EMAIL}   |   Bring this ticket and a valid ID`, LEFT, PAGE_H - 2.4);
-    doc.text('One person only  |  Non-transferable', PAGE_W - LEFT, PAGE_H - 2.4, { align: 'right' });
+    doc.text(t.creatorPass ? 'Non-redeemable  |  One person only' : 'One person only  |  Non-transferable', PAGE_W - LEFT, PAGE_H - 2.4, { align: 'right' });
   }
 
   return doc.output('blob');
+}
+
+/** Builds the ticket data for an order the way the dashboard and the creator-pass screen both need it. */
+export function ticketsFromOrder(order: any, itemNameFallback = ''): TicketData[] {
+  const ev = order.event || {};
+  const campaign = ev.campaign || null;
+  return (order.tickets || []).map((ticket: any) => ({
+    ticketNumber: ticket.ticket_number,
+    attendeeName: ticket.attendee_name,
+    eventName: ev.name || 'Event',
+    ticketType: ticket.ticket_type?.name || (ticket.seat_label ? '' : itemNameFallback),
+    eventDate: ev.event_date,
+    startTime: ev.start_time,
+    venue: ev.venue,
+    city: ev.city,
+    seatLabel: ticket.seat_label,
+    qrToken: ticket.qr_token,
+    orderNumber: order.order_number,
+    purchaserName: order.purchaser_name,
+    companyName: campaign?.company?.name,
+    campaignName: campaign?.name,
+    accent: campaign?.accent,
+    creatorPass: Boolean(order.is_creator_pass),
+  }));
 }
 
 // ── Email helpers (the Prestige team sends tickets from Gmail by hand) ─────────
@@ -277,6 +324,7 @@ export function ticketEmailBody(opts: {
   eventDate?: string;
   startTime?: string;
   venue?: string;
+  creatorPass?: boolean;
   tickets: Array<Pick<TicketData, 'ticketNumber' | 'attendeeName' | 'seatLabel'>>;
 }): string {
   const when = [formatTicketDate(opts.eventDate), formatTicketTime(opts.startTime)].filter(Boolean).join(' at ');
@@ -286,12 +334,15 @@ export function ticketEmailBody(opts: {
   return [
     `Hi ${opts.purchaserName},`,
     '',
-    `Thank you for booking ${opts.eventName}. Your payment has been confirmed and your ticket${opts.tickets.length > 1 ? 's are' : ' is'} attached to this email as a PDF.`,
+    opts.creatorPass
+      ? `Thank you for everything. Your creator pass for ${opts.eventName} is attached to this email as a PDF.`
+      : `Thank you for booking ${opts.eventName}. Your payment has been confirmed and your ticket${opts.tickets.length > 1 ? 's are' : ' is'} attached to this email as a PDF.`,
     '',
     ...(when || opts.venue ? [[when, opts.venue].filter(Boolean).join(' | '), ''] : []),
     ...lines,
     '',
     'Please bring the ticket (printed or on your phone) and a valid ID. Each ticket is valid for one person only.',
+    ...(opts.creatorPass ? ['', 'This creator pass is non-redeemable: it has no cash value and cannot be exchanged or refunded.'] : []),
     '',
     `Questions? Reply to this email or write to ${SUPPORT_EMAIL}.`,
     '',

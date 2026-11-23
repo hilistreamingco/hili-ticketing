@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
+import { Ticket,
   BadgePercent,
+  Building2,
+  Inbox,
+  Megaphone,
+  Palette,
   BarChart3,
+  Film,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
@@ -28,6 +33,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import DiscountCodesPanel from "@/components/DiscountCodesPanel";
+import MovieAdmin from "@/components/MovieAdmin";
+import CreatorPasses from "@/components/CreatorPasses";
+import { CompaniesTab, CampaignsTab, CreativesTab, MessagesTab, useMe } from "@/components/PlatformAdmin";
 import {
   getAdminEvents,
   getAdminEvent,
@@ -69,7 +77,7 @@ import {
 } from "@/lib/supabase";
 import { formatNairobi, isoToNairobiInput, nairobiInputToIso } from "@/lib/time";
 
-type Tab = "Overview" | "Events" | "Attendees" | "Creator codes" | "Payment config";
+type Tab = "Overview" | "Events" | "Attendees" | "Companies" | "Campaigns" | "Creatives" | "Messages" | "Movies" | "Creator codes" | "Creator passes" | "Payment config";
 
 // ── Root ──────────────────────────────────────────────────────────────────────
 export default function AdminPage() {
@@ -139,14 +147,28 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const selectedEvent = params.get("event");
   const selectEvent = (id: string | null) => setParams(id ? { event: id } : {}, { replace: true });
 
+  // Company staff get a small, scoped menu; Hili and Prestige staff keep the full one.
+  const me = useMe();
+  const isCompany = me?.role === "company_admin";
   const [tab, setTab] = useState<Tab>(selectedEvent ? "Events" : "Overview");
-  const tabs: { label: Tab; icon: typeof LayoutDashboard }[] = [
+  const allTabs: { label: Tab; icon: typeof LayoutDashboard }[] = [
     { label: "Overview", icon: LayoutDashboard },
+    { label: "Campaigns", icon: Megaphone },
     { label: "Events", icon: CalendarDays },
+    { label: "Companies", icon: Building2 },
+    { label: "Creatives", icon: Palette },
+    { label: "Messages", icon: Inbox },
     { label: "Attendees", icon: Users },
+    { label: "Movies", icon: Film },
     { label: "Creator codes", icon: BadgePercent },
+    { label: "Creator passes", icon: Ticket },
     { label: "Payment config", icon: Settings2 },
   ];
+  const tabs = isCompany ? allTabs.filter((t) => t.label === "Campaigns" || t.label === "Events") : allTabs;
+  useEffect(() => {
+    if (isCompany && tab !== "Campaigns" && tab !== "Events") setTab("Campaigns");
+  }, [isCompany, tab]);
+  const openEvent = (id: string) => { setTab("Events"); selectEvent(id); };
 
   // Auto-logout after 30 minutes of inactivity
   useEffect(() => {
@@ -177,7 +199,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c1ff1a]">
             <img src="/favicon.svg" alt="Hili" className="h-7 w-7 object-contain" />
           </div>
-          <span className="font-display text-lg font-bold">Hili Admin</span>
+          <span className="font-display text-lg font-bold">{isCompany ? "Your workspace" : "Kuja by Hili"}</span>
         </div>
         <nav className="mt-12 space-y-1">
           {tabs.map(({ label, icon: Icon }) => (
@@ -187,9 +209,9 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             </button>
           ))}
         </nav>
-        <Link to="/admin/prestige" className="mt-6 flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2.5 text-xs text-white/50 hover:border-white/30 hover:text-white">
+        {!isCompany && <Link to="/admin/prestige" className="mt-6 flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2.5 text-xs text-white/50 hover:border-white/30 hover:text-white">
           <ExternalLink className="h-3.5 w-3.5" /> Open Prestige Dashboard
-        </Link>
+        </Link>}
         <button onClick={onLogout} className="mt-4 flex items-center gap-2 text-sm text-white/40 hover:text-white">
           <LogOut className="h-4 w-4" /> Sign out
         </button>
@@ -198,7 +220,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       <main className="lg:pl-64">
         <header className="flex items-center justify-between border-b border-black/10 px-5 py-4 sm:px-10">
           <div>
-            <p className="text-[10px] uppercase tracking-[.25em] text-black/45">Hili workspace</p>
+            <p className="text-[10px] uppercase tracking-[.25em] text-black/45">{isCompany ? "Your company" : "Hili workspace"}</p>
             <h1 className="mt-1 font-display text-xl font-bold">{tab}</h1>
           </div>
           <div className="flex gap-1 overflow-x-auto lg:hidden">
@@ -212,11 +234,18 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         </header>
 
         <div className="p-5 sm:p-10">
-          {tab === "Overview"       && <Overview />}
-          {tab === "Events"         && <EventsTab selectedId={selectedEvent} onSelect={selectEvent} />}
-          {tab === "Attendees"      && <Attendees />}
-          {tab === "Creator codes"  && <CreatorCodesTab />}
-          {tab === "Payment config" && <PaymentConfigEditor preselectId={selectedEvent && selectedEvent !== "new" ? selectedEvent : null} />}
+          {!me && <Spinner />}
+          {me && tab === "Overview"       && !isCompany && <Overview />}
+          {me && tab === "Campaigns"      && <CampaignsTab onOpenEvent={openEvent} />}
+          {me && tab === "Events"         && <EventsTab selectedId={selectedEvent} onSelect={selectEvent} />}
+          {me && tab === "Companies"      && !isCompany && <CompaniesTab />}
+          {me && tab === "Creatives"      && !isCompany && <CreativesTab />}
+          {me && tab === "Messages"       && !isCompany && <MessagesTab />}
+          {me && tab === "Attendees"      && !isCompany && <Attendees />}
+          {me && tab === "Movies"         && !isCompany && <MovieAdmin />}
+          {me && tab === "Creator codes"  && !isCompany && <CreatorCodesTab />}
+          {me && tab === "Creator passes" && !isCompany && <CreatorPasses />}
+          {me && tab === "Payment config" && !isCompany && <PaymentConfigEditor preselectId={selectedEvent && selectedEvent !== "new" ? selectedEvent : null} />}
         </div>
       </main>
     </div>
@@ -230,19 +259,20 @@ function Overview() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [withFinished, setWithFinished] = useState(false);
 
   useEffect(() => { getAdminEvents().then(setEvents).catch(() => undefined); }, []);
 
   const load = useCallback(async () => {
     try {
-      setStats(await getAdminStats(eventId || undefined));
+      setStats(await getAdminStats(eventId || undefined, withFinished));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load the numbers");
     } finally {
       setLoading(false);
     }
-  }, [eventId]);
+  }, [eventId, withFinished]);
 
   useEffect(() => {
     setLoading(true);
@@ -259,22 +289,27 @@ function Overview() {
           <select value={eventId} onChange={e => setEventId(e.target.value)}
             className="h-10 rounded-xl border border-black/15 bg-white px-3 text-sm">
             <option value="">All events</option>
-            {events.map(ev => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
+            {events.filter(ev => withFinished || !ev.finished_at).map(ev => <option key={ev.id} value={ev.id}>{ev.name}{ev.finished_at ? " (finished)" : ""}</option>)}
           </select>
           <Button variant="outline" size="sm" onClick={() => { setLoading(true); void load(); }}>
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
       </div>
+      <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-black/60">
+        <input type="checkbox" checked={withFinished} onChange={e => { setWithFinished(e.target.checked); if (e.target.checked === false) setEventId(""); }} className="h-4 w-4" />
+        Include finished events and campaigns
+      </label>
       {error && <Banner ok={false} text={error} />}
       {loading && !stats ? <div className="mt-8 flex items-center gap-2 text-sm text-black/40"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div> : stats && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Metric label="Published events" value={String(stats.events)} />
+          <Metric label={withFinished ? "Published events (all time)" : "Live events"} value={String(stats.events)} />
           <Metric label="Total orders" value={String(stats.orders)} />
           <Metric label="Confirmed orders" value={String(stats.confirmed)} />
           <Metric label="Tickets sold" value={String(stats.sold)} />
           <Metric label="Tickets issued" value={String(stats.attendees)} />
           <Metric label="Confirmed revenue" value={`KES ${stats.revenue.toLocaleString("en-KE")}`} accent />
+          <Metric label="Creator passes given" value={String(stats.passes ?? 0)} />
         </div>
       )}
       <div className="mt-8 rounded-3xl border border-black/10 bg-white p-6">
@@ -287,9 +322,6 @@ function Overview() {
 
       <MaintenanceToggle />
       <HeroVideoSetting />
-      <CreativesSetting />
-
-      <CampaignsSection />
     </div>
   );
 }
@@ -818,12 +850,14 @@ function EventsTab({ selectedId, onSelect }: { selectedId: string | null; onSele
       )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {events.map(ev => (
+        {[...events].sort((a, b) => Number(Boolean(a.finished_at)) - Number(Boolean(b.finished_at))).map(ev => (
           <button key={ev.id} type="button" onClick={() => onSelect(ev.id)}
-            className={`rounded-2xl border bg-white p-4 text-left transition-colors ${selectedId === ev.id ? "border-black shadow-sm" : "border-black/10 hover:border-black/30"}`}>
+            className={`rounded-2xl border bg-white p-4 text-left transition-colors ${ev.finished_at ? "opacity-60" : ""} ${selectedId === ev.id ? "border-black shadow-sm" : "border-black/10 hover:border-black/30"}`}>
             <div className="flex items-start justify-between gap-3">
               <p className="font-semibold leading-snug">{ev.name}</p>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[ev.status]}`}>{ev.status}</span>
+              {ev.finished_at
+                ? <span className="shrink-0 rounded-full bg-black px-2 py-0.5 text-[11px] font-semibold text-white">Finished</span>
+                : <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[ev.status]}`}>{ev.status}</span>}
             </div>
             <p className="mt-1 text-xs text-black/50">
               {ev.event_date ?? "No date yet"}{ev.start_time ? ` · ${ev.start_time.slice(0, 5)}` : ""}
@@ -931,6 +965,7 @@ function EventEditor({
   const [uploading2, setUploading2] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const file2Ref = useRef<HTMLInputElement>(null);
+  const editorMe = useMe();
 
   const showMsg = (text: string, ok: boolean) => {
     setMsg({ text, ok });
@@ -1028,6 +1063,21 @@ function EventEditor({
     }
   };
 
+  const toggleFinished = async () => {
+    if (!row) return;
+    const finishing = !row.finished_at;
+    if (finishing && !window.confirm("Mark this event as finished? Ticket sales close and it leaves the public pages and the Overview numbers. Orders and tickets are kept.")) return;
+    try {
+      const saved = await saveAdminEvent({ id: row.id, finished: finishing });
+      setRow(saved);
+      setDraft(draftFrom(saved));
+      onChanged();
+      showMsg(finishing ? "Marked as finished." : "Reopened. Remember to check the date and sales settings.", true);
+    } catch (err) {
+      showMsg(err instanceof Error ? err.message : "Could not update", false);
+    }
+  };
+
   const doUpload = async (file?: File) => {
     if (!file) return;
     setUploading(true);
@@ -1122,6 +1172,11 @@ function EventEditor({
               </button>
             ))}
           </div>
+          {row && (
+            <Button variant="outline" onClick={() => void toggleFinished()}>
+              {row.finished_at ? "Reopen" : "Mark as finished"}
+            </Button>
+          )}
           <Button onClick={() => void doSave()} disabled={saving} className="bg-[#c1e51a] text-black hover:bg-[#b1d410]">
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             Save
@@ -1331,7 +1386,7 @@ function EventEditor({
       </div>
 
       {/* Creator codes: every event type, including gate */}
-      {row?.id ? <DiscountCodesPanel eventId={row.id} eventType={draft.event_type} /> : null}
+      {row?.id && editorMe?.role !== "company_admin" ? <DiscountCodesPanel eventId={row.id} eventType={draft.event_type} /> : null}
 
       {/* Tiers or brackets (gate events don't have either) */}
       {draft.event_type === "gate" ? null :

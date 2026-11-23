@@ -6,7 +6,7 @@
  */
 export const BRAND = {
   /** Shown in the header, footer, browser tab and emails' subject lines where used. */
-  name: "Tiketi",
+  name: "Kuja by Hili",
   /** One line under the name on the home page. */
   tagline: "Tickets for the nights, films and shows worth leaving the house for.",
   /** The cinema that screens the movies (used on movie pages). */
@@ -17,5 +17,5 @@ export const BRAND = {
   whatsappDisplay: "0796 429 978",
   instagramUrl: "https://www.instagram.com/madebyhili/?hl=en",
   /** Small credit in the footer. Set to null to remove it. */
-  builtBy: { name: "Hili", url: "https://www.instagram.com/madebyhili/?hl=en" } as { name: string; url: string } | null,
+  builtBy: null as { name: string; url: string } | null,
 };

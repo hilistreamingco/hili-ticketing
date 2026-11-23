@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { supabase, runFinishCheck } from "./supabase";
 import { mapEvent, type HiliEvent } from "./events";
 
 export interface Campaign {
@@ -10,11 +10,19 @@ export interface Campaign {
   posterPath: string | null;
   status: "draft" | "published" | "archived";
   sortOrder: number;
+  /** Who is running this campaign (e.g. Prestige Cinemas). */
+  company: { name: string; slug: string; logoUrl: string | null } | null;
+  bannerUrl: string | null;
+  bannerVideoUrl: string | null;
+  /** Hex colour the campaign page is themed with. */
+  accent: string;
+  /** Set once the campaign is over. A finished campaign page shows a thank-you instead of tickets. */
+  finishedAt: string | null;
   events: HiliEvent[];
 }
 
 const CAMPAIGN_SELECT =
-  "id, slug, name, short_description, description, poster_path, status, sort_order, events(" +
+  "id, slug, name, short_description, description, poster_path, status, sort_order, banner_url, banner_video_url, accent, finished_at, companies(name, slug, logo_url), events(" +
   "*, ticket_types(*), event_price_brackets(from_seat, price_kes))";
 
 function mapCampaign(row: any): Campaign {
@@ -28,16 +36,25 @@ function mapCampaign(row: any): Campaign {
     posterPath: row.poster_path ?? null,
     status: (row.status as Campaign["status"]) ?? "draft",
     sortOrder: row.sort_order ?? 0,
-    events: rawEvents.map((ev: any) => mapEvent(ev, null)),
+    company: row.companies ? { name: row.companies.name, slug: row.companies.slug, logoUrl: row.companies.logo_url ?? null } : null,
+    bannerUrl: row.banner_url ?? null,
+    bannerVideoUrl: row.banner_video_url ?? null,
+    finishedAt: row.finished_at ?? null,
+    accent: /^#[0-9a-fA-F]{6}$/.test(row.accent ?? "") ? row.accent : "#e3c25b",
+    events: rawEvents
+      .filter((ev: any) => row.finished_at || !ev.finished_at)
+      .map((ev: any) => mapEvent(ev, null)),
   };
 }
 
 export async function getCampaigns(): Promise<Campaign[]> {
   if (!supabase) return [];
+  await runFinishCheck();
   const { data, error } = await supabase
     .from("campaigns")
     .select(CAMPAIGN_SELECT)
     .eq("status", "published")
+    .is("finished_at", null)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
 

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   BadgeCheck,
+  BadgePercent,
+  Film,
   BanknoteIcon,
   CheckCircle2,
   ChevronRight,
@@ -22,6 +24,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import MovieAdmin from "@/components/MovieAdmin";
+import DiscountCodesPanel from "@/components/DiscountCodesPanel";
 import { Input } from "@/components/ui/input";
 import {
   supabase,
@@ -293,23 +297,8 @@ function OrderModal({
       }
 
       // --- STEP A: Download ticket PDF(s) FIRST -----------------------------
-      const { generateTicketPDF, ticketFilename } = await import("@/lib/ticketGenerator");
-      const pdfBlob = await generateTicketPDF(
-        fresh.tickets.map((ticket) => ({
-          ticketNumber: ticket.ticket_number,
-          attendeeName: ticket.attendee_name,
-          eventName: fresh.event?.name || "Event",
-          ticketType: ticket.ticket_type?.name || (ticket.seat_label ? "" : itemName(fresh)),
-          eventDate: fresh.event?.event_date,
-          startTime: fresh.event?.start_time,
-          venue: fresh.event?.venue,
-          city: fresh.event?.city,
-          seatLabel: ticket.seat_label,
-          qrToken: ticket.qr_token,
-          orderNumber: fresh.order_number,
-          purchaserName: fresh.purchaser_name,
-        })),
-      );
+      const { generateTicketPDF, ticketFilename, ticketsFromOrder } = await import("@/lib/ticketGenerator");
+      const pdfBlob = await generateTicketPDF(ticketsFromOrder(fresh, itemName(fresh)));
 
       const url = URL.createObjectURL(pdfBlob);
       const a = document.createElement("a");
@@ -332,6 +321,7 @@ function OrderModal({
           eventDate: fresh.event?.event_date,
           startTime: fresh.event?.start_time,
           venue: fresh.event?.venue,
+          creatorPass: Boolean(fresh.is_creator_pass),
           tickets: (fresh.tickets ?? []).map((t) => ({
             ticketNumber: t.ticket_number,
             attendeeName: t.attendee_name,
@@ -751,7 +741,7 @@ function Row({
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 
-type Tab = "overview" | "pending" | "confirmed" | "sent" | "attendees" | "finances";
+type Tab = "overview" | "pending" | "confirmed" | "sent" | "attendees" | "finances" | "movies" | "codes";
 
 // ── Dashboard layout ─────────────────────────────────────────────────────────
 
@@ -847,6 +837,8 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     { id: "sent", label: "Sent", icon: Send },
     { id: "attendees", label: "Attendees", icon: Users },
     { id: "finances", label: "Finances", icon: CircleDollarSign },
+    { id: "movies", label: "Movies", icon: Film },
+    { id: "codes", label: "Creator codes", icon: BadgePercent },
   ];
 
   return (
@@ -982,6 +974,13 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
                 />
               )}
               {tab === "finances" && stats && <FinancesTab stats={stats} orders={orders} />}
+              {tab === "movies" && <div className="rounded-3xl bg-[#f4f1ea] p-4 text-black sm:p-6"><MovieAdmin /></div>}
+              {tab === "codes" && (
+                <div className="rounded-3xl bg-[#f4f1ea] p-4 text-black sm:p-6">
+                  <h2 className="font-display text-2xl font-bold">Creator codes</h2>
+                  <DiscountCodesPanel events={events.map((e: any) => ({ id: e.id, title: e.name ?? e.title }))} />
+                </div>
+              )}
             </>
           )}
         </div>

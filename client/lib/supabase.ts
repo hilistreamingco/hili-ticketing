@@ -42,6 +42,10 @@ export type AdminEvent = {
   sales_close_at: string | null;
   sales_override: SalesOverride;
   campaign_id: string | null;
+  company_id?: string | null;
+  finished_at?: string | null;
+  /** Send true to mark finished, false to reopen. Not stored; the server turns it into finished_at. */
+  finished?: boolean;
 };
 
 export type SalesState = "open" | "not_started" | "sold_out" | "closed";
@@ -64,6 +68,7 @@ export type AdminStats = {
   revenue: number;
   sold: number;
   attendees: number;
+  passes?: number;
 };
 
 export type AdminTicketType = {
@@ -191,9 +196,15 @@ export async function getEventSalesOverview(eventId: string): Promise<EventSales
 
 // ── Admin numbers and price brackets (server side, see api/index.ts) ───────
 
-export async function getAdminStats(eventId?: string): Promise<AdminStats> {
-  const q = eventId ? `?eventId=${encodeURIComponent(eventId)}` : "";
-  return adminGet<AdminStats>(`/api/x/admin/stats${q}`);
+export async function getAdminStats(eventId?: string, includeFinished = false): Promise<AdminStats> {
+  const parts = [eventId ? `eventId=${encodeURIComponent(eventId)}` : "", includeFinished ? "include=finished" : ""].filter(Boolean);
+  return adminGet<AdminStats>(`/api/x/admin/stats${parts.length ? `?${parts.join("&")}` : ""}`);
+}
+
+/** Finishes anything whose date has passed. Safe to call as often as you like. */
+export async function runFinishCheck(): Promise<void> {
+  if (!supabase) return;
+  try { await supabase.rpc("finish_past_events"); } catch { /* migration 021 not run yet */ }
 }
 
 export async function getAdminBrackets(eventId: string): Promise<PriceBracket[]> {
@@ -547,6 +558,13 @@ export type AdminCampaign = {
   poster_path: string | null;
   status: "draft" | "published" | "archived";
   sort_order: number;
+  company_id?: string | null;
+  banner_url?: string | null;
+  banner_video_url?: string | null;
+  accent?: string | null;
+  end_date?: string | null;
+  finished_at?: string | null;
+  finished?: boolean;
   events?: AdminEvent[];
 };
 
@@ -695,4 +713,196 @@ export async function checkDiscountCode(code: string, eventId: string): Promise<
 
 export async function redeemDiscountAtGate(code: string, eventId: string): Promise<DiscountCheck> {
   return adminPost<DiscountCheck>("/api/x/admin/discount-redeem", { code, eventId });
+}
+
+// ── Movies and showtimes (server side, see api/index.ts) ───────────────────
+
+export type MovieLook = "desert" | "heroic" | "noir" | "midnight" | "ember";
+
+export type MovieRow = {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string | null;
+  synopsis: string | null;
+  poster_url: string | null;
+  backdrop_url: string | null;
+  backdrop_video_url: string | null;
+  trailer_url: string | null;
+  rating: string | null;
+  runtime_min: number | null;
+  genres: string | null;
+  look: MovieLook;
+  accent: string | null;
+  is_published: boolean;
+  created_at: string;
+};
+
+export type ShowtimeRow = {
+  id: string;
+  movie_id: string;
+  slug: string;
+  event_date: string | null;
+  start_time: string | null;
+  status: string;
+  ticket_prefix: string | null;
+};
+
+export type MovieInput = Partial<Omit<MovieRow, "id" | "slug" | "created_at">>;
+
+export type TemplateEvent = { id: string; name: string; event_date: string | null; start_time: string | null; status: string; movie_id: string | null };
+
+export async function getAdminMovies(): Promise<{ movies: MovieRow[]; showtimes: ShowtimeRow[]; templates: TemplateEvent[] }> {
+  return adminGet("/api/x/admin/movies");
+}
+
+export async function createAdminMovie(input: MovieInput & { title: string }): Promise<MovieRow> {
+  return (await adminPost<{ movie: MovieRow }>("/api/x/admin/movies", input)).movie;
+}
+
+export async function saveAdminMovie(id: string, input: MovieInput): Promise<MovieRow> {
+  return (await adminPut<{ movie: MovieRow }>(`/api/x/admin/movies/${id}`, input)).movie;
+}
+
+export async function deleteAdminMovie(id: string): Promise<void> {
+  await adminDelete(`/api/x/admin/movies/${id}`);
+}
+
+export async function addShowtimes(
+  movieId: string,
+  templateEventId: string,
+  shows: { date: string; start_time: string }[],
+): Promise<number> {
+  const r = await adminPost<{ created: unknown[] }>("/api/x/admin/showtimes", { movieId, templateEventId, shows });
+  return r.created.length;
+}
+
+
+// ── Who is signed in (hili_admin, prestige_admin, company_admin or user) ─────
+
+export type Me = { role: "hili_admin" | "prestige_admin" | "company_admin" | "user"; email: string; companyIds?: string[] };
+
+export async function getMe(): Promise<Me> {
+  return adminGet<Me>("/api/admin/me");
+}
+
+// ── Companies ────────────────────────────────────────────────────────────────
+
+export type CompanyRow = {
+  id: string;
+  slug: string;
+  name: string;
+  logo_url: string | null;
+  contact_email: string | null;
+  staff: string[];
+};
+
+export async function getAdminCompanies(): Promise<CompanyRow[]> {
+  const data = await adminGet<{ companies: CompanyRow[] }>("/api/x/admin/companies");
+  return data.companies;
+}
+export async function createAdminCompany(input: { name: string; logo_url?: string | null; contact_email?: string | null; staff?: string[] }): Promise<CompanyRow> {
+  const data = await adminPost<{ company: CompanyRow }>("/api/x/admin/companies", input);
+  return data.company;
+}
+export async function saveAdminCompany(id: string, input: Partial<{ name: string; logo_url: string | null; contact_email: string | null; staff: string[] }>): Promise<CompanyRow> {
+  const data = await adminPut<{ company: CompanyRow }>(`/api/x/admin/companies/${id}`, input);
+  return data.company;
+}
+export async function deleteAdminCompany(id: string): Promise<void> {
+  await adminDelete(`/api/x/admin/companies/${id}`);
+}
+
+/** Public: companies for the logo strip and campaign cards. */
+export async function getPublicCompanies(): Promise<Pick<CompanyRow, "id" | "slug" | "name" | "logo_url">[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("companies").select("id, slug, name, logo_url").order("name");
+  return data ?? [];
+}
+
+// ── Creatives ────────────────────────────────────────────────────────────────
+
+export type CreativeItem = {
+  id: string;
+  name: string;
+  craft: string;
+  work: string | null;
+  color: string | null;
+  photo_url: string | null;
+  sort_order: number;
+};
+
+/** Public: the Creatives page. */
+export async function getCreatives(): Promise<CreativeItem[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("creatives").select("*").order("sort_order").order("created_at");
+  return (data as CreativeItem[]) ?? [];
+}
+export async function createAdminCreative(input: Partial<CreativeItem> & { name: string }): Promise<CreativeItem> {
+  const data = await adminPost<{ creative: CreativeItem }>("/api/x/admin/creatives", input);
+  return data.creative;
+}
+export async function saveAdminCreative(id: string, input: Partial<CreativeItem>): Promise<CreativeItem> {
+  const data = await adminPut<{ creative: CreativeItem }>(`/api/x/admin/creatives/${id}`, input);
+  return data.creative;
+}
+export async function deleteAdminCreative(id: string): Promise<void> {
+  await adminDelete(`/api/x/admin/creatives/${id}`);
+}
+export async function reorderAdminCreatives(ids: string[]): Promise<void> {
+  await adminPut("/api/x/admin/creatives/order", { ids });
+}
+
+// ── Contact form and inbox ───────────────────────────────────────────────────
+
+export async function sendContactMessage(input: { name: string; company?: string; contact: string; message?: string; website?: string }): Promise<void> {
+  const res = await fetch("/api/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error ?? "Could not send that just now. Please WhatsApp us.");
+  }
+}
+
+export type ContactMessage = { id: string; name: string; company: string | null; contact: string; message: string | null; handled: boolean; created_at: string };
+
+export async function getContactMessages(): Promise<ContactMessage[]> {
+  const data = await adminGet<{ messages: ContactMessage[] }>("/api/x/admin/contact-messages");
+  return data.messages;
+}
+export async function markContactHandled(id: string, handled: boolean): Promise<void> {
+  await adminPut(`/api/x/admin/contact-messages/${id}`, { handled });
+}
+
+// ── Creator passes (Hili admin) ───────────────────────────────────────────────
+
+export type PassResult = { eventId: string; eventName: string; ok: boolean; orderId?: string; seat?: string | null; error?: string };
+export type CreatorPassRow = {
+  id: string;
+  order_number: string;
+  purchaser_name: string;
+  purchaser_email: string;
+  status: string;
+  created_at: string;
+  pass_note: string | null;
+  event: { name: string; campaign: { name: string } | null } | null;
+  tickets: { ticket_number: string; seat_label: string | null }[];
+};
+
+export async function issueCreatorPass(input: {
+  name: string; email?: string; note?: string; seat?: string;
+  scope: "event" | "campaign"; eventId?: string; campaignId?: string;
+}): Promise<PassResult[]> {
+  const data = await adminPost<{ results: PassResult[] }>("/api/x/admin/creator-passes", input);
+  return data.results;
+}
+export async function getCreatorPasses(): Promise<CreatorPassRow[]> {
+  const data = await adminGet<{ passes: CreatorPassRow[] }>("/api/x/admin/creator-passes");
+  return data.passes;
+}
+export async function cancelCreatorPass(orderId: string): Promise<void> {
+  await adminDelete(`/api/x/admin/creator-passes/${orderId}`);
 }

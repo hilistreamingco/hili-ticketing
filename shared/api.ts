@@ -63,7 +63,9 @@ export interface Order {
     event_date?: string;
     start_time?: string;
     event_type?: "general" | "cinema";
+    campaign?: { name: string; accent: string | null; company: { name: string } | null } | null;
   };
+  is_creator_pass?: boolean;
   purchaser_name: string;
   purchaser_email: string;
   purchaser_phone: string;

@@ -5,7 +5,7 @@
  * What the buyer can do (sales open, closed, sold out) is decided by the
  * database (public.event_sales_overview), so the pages and the order API agree.
  */
-import { supabase } from "./supabase";
+import { supabase, runFinishCheck } from "./supabase";
 import { formatNairobi } from "./time";
 import { BRAND } from "../config/brand";
 
@@ -247,10 +247,12 @@ export function groupEventsByDate(list: HiliEvent[]): { date: string; events: Hi
 export async function getEvents(): Promise<HiliEvent[]> {
   if (!supabase) return [];
 
+  await runFinishCheck();
   const { data: eventsData, error: eventsError } = await supabase
     .from("events")
     .select(EVENT_SELECT)
-    .eq("status", "published");
+    .eq("status", "published")
+    .is("finished_at", null);
 
   if (eventsError || !eventsData) {
     console.error("Error fetching events:", eventsError);

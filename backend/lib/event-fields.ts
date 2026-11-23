@@ -31,6 +31,17 @@ export function cleanEventFields(body: Body): Cleaned {
     if (!STATUSES.includes(body.status)) return fail('Invalid status');
     f.status = body.status;
   }
+  // "Mark as finished" / "Reopen". A finished event is closed for sales and
+  // hidden from the public lists and the Overview numbers.
+  if (body.finished !== undefined) {
+    if (body.finished) {
+      f.finished_at = new Date().toISOString();
+      f.sales_override = 'closed';
+    } else {
+      f.finished_at = null;
+      f.sales_override = 'auto';
+    }
+  }
   if (body.event_type !== undefined) {
     if (!TYPES.includes(body.event_type)) return fail('Invalid event type');
     f.event_type = body.event_type;

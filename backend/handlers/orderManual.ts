@@ -302,7 +302,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         const { Resend } = await import('resend');
         const resend = new Resend(resendKey);
-        const prestigeDashboardUrl = 'https://hili-ticketing.vercel.app/admin/prestige';
+        const prestigeDashboardUrl = `${process.env.SITE_URL || 'https://hili-ticketing.vercel.app'}/admin/prestige`;
         const row = (label: string, value: string, extra = '') =>
           `<tr><td style="padding: 8px 0; color: #666; width: 140px;">${label}</td><td style="padding: 8px 0; ${extra}">${value}</td></tr>`;
 

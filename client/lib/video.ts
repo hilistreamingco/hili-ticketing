@@ -39,11 +39,11 @@ export function parseVideoUrl(raw: string | null | undefined): VideoSource | nul
     };
   }
 
-    if (host === "vimeo.com" || host === "player.vimeo.com") {
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
     const m = url.pathname.match(/(\d{5,})/);
     if (m) return { kind: "vimeo", id: m[1], embedUrl: `https://player.vimeo.com/video/${m[1]}?autoplay=1&title=0&byline=0`, watchUrl: `https://vimeo.com/${m[1]}`, thumb: null };
   }
-  
+
   if (/\.(mp4|webm|mov|m4v)$/i.test(url.pathname)) return { kind: "file", url: url.toString() };
   return null;
 }

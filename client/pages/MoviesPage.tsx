@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Popcorn } from "lucide-react";
+import EmptyState from "@/components/EmptyState";
 import Layout from "@/components/layout/Layout";
 import { BRAND } from "@/config/brand";
 import Reveal from "@/components/Reveal";
@@ -41,11 +41,7 @@ export default function MoviesPage() {
           {loading ? (
             <p className="mt-12 text-white/50">Rolling the trailers…</p>
           ) : movies.length === 0 ? (
-            <div className="mt-12 rounded-2xl border border-white/10 p-10 text-center">
-              <Popcorn className="mx-auto h-8 w-8 text-white/50" />
-              <p className="mt-3 font-display text-xl font-semibold">Nothing on the big screen yet.</p>
-              <p className="mt-1 text-sm text-white/60">We're picking something good. Come back soon.</p>
-            </div>
+            <EmptyState kind="movies" dark />
           ) : (
             <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
               {movies.map((m, i) => {

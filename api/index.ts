@@ -314,7 +314,7 @@ app.all('/api/prestige/orders', async (req, res) => {
     if (orderId) {
       const { data: order, error } = await supabase
         .from('orders')
-        .select('*, order_items(*, ticket_type:ticket_types(*)), event:events(*), tickets(*, ticket_type:ticket_types(*))')
+        .select('*, order_items(*, ticket_type:ticket_types(*)), event:events(*, campaign:campaigns(name, accent, company:companies(name))), tickets(*, ticket_type:ticket_types(*))')
         .eq('id', orderId)
         .single();
 
@@ -433,23 +433,42 @@ app.get('/api/x/admin/stats', async (req, res) => {
     const supabase = getSupabase();
     const eventId = eventIdParam(req);
 
-    let ordersQuery = supabase.from('orders').select('status, amount_kes, order_items(quantity)');
+    // Finished events (and so finished campaigns) are left out unless asked for,
+    // so last month's campaign does not inflate this month's numbers.
+    const includeFinished = req.query.include === 'finished' || Boolean(eventId);
+
+    let ordersQuery = supabase.from('orders').select('status, amount_kes, order_items(quantity), event:events!inner(finished_at)').eq('is_creator_pass', false);
     let ticketsQuery = supabase
       .from('tickets')
-      .select('id, order:orders!inner(status)')
-      .in('order.status', ['confirmed', 'paid']);
+      .select('id, order:orders!inner(status, is_creator_pass), event:events!inner(finished_at)')
+      .in('order.status', ['confirmed', 'paid'])
+      .eq('order.is_creator_pass', false);
     if (eventId) {
       ordersQuery = ordersQuery.eq('event_id', eventId);
       ticketsQuery = ticketsQuery.eq('event_id', eventId);
     }
+    if (!includeFinished) {
+      ordersQuery = ordersQuery.is('event.finished_at', null);
+      ticketsQuery = ticketsQuery.is('event.finished_at', null);
+    }
+
+    let eventsQuery = supabase.from('events').select('id', { count: 'exact', head: true }).eq('status', 'published');
+    if (!includeFinished) eventsQuery = eventsQuery.is('finished_at', null);
 
     const [events, orders, tickets] = await Promise.all([
-      supabase.from('events').select('id', { count: 'exact', head: true }).eq('status', 'published'),
+      eventsQuery,
       ordersQuery,
       ticketsQuery,
     ]);
     if (orders.error) throw orders.error;
     if (tickets.error) throw tickets.error;
+
+    // Creator passes are free tickets, so they are counted apart from sales.
+    let passQuery = supabase.from('tickets').select('id, order:orders!inner(status, is_creator_pass), event:events!inner(finished_at)', { count: 'exact', head: true })
+      .eq('order.is_creator_pass', true).in('order.status', ['confirmed', 'paid']);
+    if (eventId) passQuery = passQuery.eq('event_id', eventId);
+    if (!includeFinished) passQuery = passQuery.is('event.finished_at', null);
+    const passes = await passQuery;
 
     const rows = (orders.data || []) as any[];
     const confirmed = rows.filter((o) => o.status === 'confirmed' || o.status === 'paid');
@@ -460,6 +479,7 @@ app.get('/api/x/admin/stats', async (req, res) => {
       revenue: confirmed.reduce((sum, o) => sum + (o.amount_kes || 0), 0),
       sold: confirmed.reduce((sum, o) => sum + (o.order_items || []).reduce((s: number, i: any) => s + i.quantity, 0), 0),
       attendees: tickets.data?.length ?? 0,
+      passes: passes.count ?? 0,
     });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -1155,6 +1175,138 @@ app.delete('/api/x/admin/creatives/:id', async (req, res) => {
     if (!isHiliAdmin(user)) return res.status(401).json({ error: 'Unauthorized' });
     const { error } = await getSupabase().from('creatives').delete().eq('id', req.params.id);
     if (error) throw error;
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ── Creator passes (migration 022) ───────────────────────────────────────────
+// Free tickets for people who helped Hili. Hili admins only. One pass is one confirmed
+// order for KES 0 with one ticket; a campaign pass makes one per event in the campaign.
+
+// Picks a free seat for a cinema event when none was named: a few rows back, near the middle.
+async function pickFreeSeat(supabase: any, event: any): Promise<string | null> {
+  if (!event.seat_layout_id) return null;
+  const [{ data: seats }, { data: taken }] = await Promise.all([
+    supabase.from('seats').select('id, row_label, seat_number').eq('layout_id', event.seat_layout_id),
+    supabase.from('seat_reservations').select('seat_id, status, expires_at').eq('event_id', event.id),
+  ]);
+  const now = Date.now();
+  const busy = new Set((taken || [])
+    .filter((r: any) => r.status !== 'held' || !r.expires_at || new Date(r.expires_at).getTime() > now)
+    .map((r: any) => r.seat_id));
+  const free = (seats || []).filter((x: any) => !busy.has(x.id));
+  if (!free.length) return null;
+  const rows = [...new Set((seats || []).map((x: any) => x.row_label as string))].sort();
+  const targetRow = Math.round((rows.length - 1) * 0.6);
+  const nums = (seats || []).map((x: any) => x.seat_number as number);
+  const mid = (Math.min(...nums) + Math.max(...nums)) / 2;
+  free.sort((a: any, b: any) =>
+    (Math.abs(rows.indexOf(a.row_label) - targetRow) * 100 + Math.abs(a.seat_number - mid)) -
+    (Math.abs(rows.indexOf(b.row_label) - targetRow) * 100 + Math.abs(b.seat_number - mid)));
+  return free[0].id;
+}
+
+function passError(message: string): string {
+  if (message.includes('SEAT_TAKEN')) return 'That seat is already taken.';
+  if (message.includes('SEAT_NOT_FOUND')) return 'No such seat in this cinema.';
+  if (message.includes('SEAT_REQUIRED')) return 'This is a cinema showing, so it needs a seat.';
+  if (message.includes('EVENT_HAS_NO_TICKET_PREFIX')) return 'This event has no ticket prefix yet. Set one in the event first.';
+  if (message.includes('BAD_NAME')) return 'A name is required.';
+  return message;
+}
+
+app.post('/api/x/admin/creator-passes', async (req, res) => {
+  try {
+    const user = await getAuthedUser(req.headers.authorization);
+    if (!isHiliAdmin(user)) return res.status(401).json({ error: 'Unauthorized' });
+    const body = req.body || {};
+    const name = String(body.name ?? '').trim();
+    if (!name) return res.status(400).json({ error: 'Who is the pass for? A name is required.' });
+    const email = String(body.email ?? '').trim();
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'That email does not look right.' });
+    const scope = body.scope === 'campaign' ? 'campaign' : 'event';
+    const seatLabel = String(body.seat ?? '').trim().toUpperCase();
+    const note = String(body.note ?? '').trim();
+
+    const supabase = getSupabase();
+    let events: any[] = [];
+    if (scope === 'event') {
+      if (!body.eventId) return res.status(400).json({ error: 'Pick the event.' });
+      const { data } = await supabase.from('events').select('id, name, event_type, seat_layout_id, finished_at').eq('id', String(body.eventId)).maybeSingle();
+      if (!data) return res.status(404).json({ error: 'Event not found.' });
+      events = [data];
+    } else {
+      if (!body.campaignId) return res.status(400).json({ error: 'Pick the campaign.' });
+      const { data } = await supabase.from('events')
+        .select('id, name, event_type, seat_layout_id, finished_at, event_date, start_time')
+        .eq('campaign_id', String(body.campaignId)).is('finished_at', null)
+        .order('event_date', { ascending: true });
+      events = data || [];
+      if (!events.length) return res.status(404).json({ error: 'That campaign has no running events.' });
+    }
+
+    const results: any[] = [];
+    for (const ev of events) {
+      try {
+        let seatId: string | null = null;
+        if (ev.event_type === 'cinema') {
+          if (seatLabel && scope === 'event') {
+            const { data: seat } = await supabase.from('seats').select('id').eq('layout_id', ev.seat_layout_id).eq('label', seatLabel).maybeSingle();
+            if (!seat) throw new Error('SEAT_NOT_FOUND');
+            seatId = seat.id;
+          } else {
+            seatId = await pickFreeSeat(supabase, ev);
+            if (!seatId) throw new Error('No free seat left for this showing.');
+          }
+        }
+        const { data, error } = await supabase.rpc('issue_creator_pass', {
+          p_event: ev.id, p_name: name, p_email: email || null, p_seat: seatId, p_note: note || null, p_by: user.uid,
+        });
+        if (error) throw new Error(error.message);
+        await audit(supabase, user, (data as any).order_id, 'creator_pass_issued', { name, event: ev.name });
+        results.push({ eventId: ev.id, eventName: ev.name, ok: true, orderId: (data as any).order_id, seat: (data as any).seat });
+      } catch (e: any) {
+        results.push({ eventId: ev.id, eventName: ev.name, ok: false, error: passError(String(e.message || e)) });
+      }
+    }
+    const made = results.filter((r) => r.ok).length;
+    if (!made) return res.status(409).json({ error: results[0]?.error || 'Could not create the pass.', results });
+    res.status(201).json({ results });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/api/x/admin/creator-passes', async (req, res) => {
+  try {
+    const user = await getAuthedUser(req.headers.authorization);
+    if (!isHiliAdmin(user)) return res.status(401).json({ error: 'Unauthorized' });
+    const { data, error } = await getSupabase()
+      .from('orders')
+      .select('id, order_number, purchaser_name, purchaser_email, status, created_at, pass_note, event:events(name, campaign:campaigns(name)), tickets(ticket_number, seat_label)')
+      .eq('is_creator_pass', true)
+      .order('created_at', { ascending: false })
+      .limit(300);
+    if (error) throw error;
+    res.json({ passes: data || [] });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Cancels a pass (frees its seat). The ticket number is not reused.
+app.delete('/api/x/admin/creator-passes/:orderId', async (req, res) => {
+  try {
+    const user = await getAuthedUser(req.headers.authorization);
+    if (!isHiliAdmin(user)) return res.status(401).json({ error: 'Unauthorized' });
+    const supabase = getSupabase();
+    const { data, error } = await supabase.from('orders')
+      .update({ status: 'cancelled' }).eq('id', req.params.orderId).eq('is_creator_pass', true).select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Pass not found' });
+    await audit(supabase, user, data.id, 'creator_pass_cancelled');
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
