@@ -929,7 +929,7 @@ function draftFrom(ev: AdminEvent): Draft {
     status: ev.status,
     event_type: ev.event_type ?? "general",
     gate_price_text: ev.gate_price_text ?? "",
-    listing: ev.listing ?? "events",
+    listing: ((ev.settings as any)?.listing === "movies" || (ev.settings as any)?.listing === "both" ? (ev.settings as any).listing : "events"),
     ticket_prefix: ev.ticket_prefix ?? "",
     max_seats_per_order: String(ev.max_seats_per_order ?? 6),
     pricing_mode: ev.pricing_mode ?? "tiers",
@@ -1026,7 +1026,6 @@ function EventEditor({
     poster2_path: poster2 || null,
     gate_price_text: draft.gate_price_text || null,
     event_type: draft.event_type,
-    listing: draft.listing,
     ticket_prefix: draft.ticket_prefix.trim().toUpperCase() || null,
     max_seats_per_order: Number(draft.max_seats_per_order) || 6,
     pricing_mode: draft.event_type === "cinema" ? draft.pricing_mode : ("tiers" as PricingMode),
@@ -1037,6 +1036,7 @@ function EventEditor({
       ...((row?.settings as Record<string, unknown>) ?? {}),
       bg_video_url: draft.bg_video_url.trim() || null,
       trailer_url: draft.trailer_url.trim() || null,
+      listing: draft.listing,
     },
   });
 

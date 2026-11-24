@@ -864,7 +864,7 @@ export async function sendContactMessage(input: { name: string; company?: string
   });
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error ?? "Could not send that just now. Please WhatsApp us.");
+    throw new Error(err.error ?? "Could not send that just now. Please try again in a moment.");
   }
 }
 

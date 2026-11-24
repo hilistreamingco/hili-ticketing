@@ -4,7 +4,7 @@ import Footer from "./Footer";
 
 export default function Layout({ children, hideFooter = false }: { children: ReactNode; hideFooter?: boolean }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Header />
       <main className="flex-1">{children}</main>
       {!hideFooter && <Footer />}

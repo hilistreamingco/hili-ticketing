@@ -215,7 +215,7 @@ export function mapEvent(ev: any, overview: SalesOverview, listState?: SalesStat
     bgVideoUrl: ((ev.settings as any)?.bg_video_url as string | undefined) || null,
     trailerUrl: ((ev.settings as any)?.trailer_url as string | undefined) || null,
     movieId: (ev.movie_id as string | null) ?? null,
-    listing: ((ev.listing as string) === "movies" || (ev.listing as string) === "both" ? ev.listing : "events") as HiliEvent["listing"],
+    listing: ((ev.settings as any)?.listing === "movies" || (ev.settings as any)?.listing === "both" ? (ev.settings as any).listing : "events") as HiliEvent["listing"],
   };
 }
 

@@ -34,12 +34,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .select('*')
         .eq('id', id)
         .single();
-      if (error) {
-        if (/listing/i.test(error.message || '')) {
-          return res.status(400).json({ error: 'Run migration 023_event_listing.sql in Supabase first, then try again.' });
-        }
-        throw error;
-      }
+      if (error) throw error;
       return res.json({ event: data });
     }
 

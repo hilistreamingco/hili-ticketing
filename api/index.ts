@@ -1313,7 +1313,7 @@ app.delete('/api/x/admin/creator-passes/:orderId', async (req, res) => {
   }
 });
 
-// Contact form: saved for the admin inbox and emailed to the Hili team inbox when Resend is set up.
+// Contact form: saved to the Hili admin inbox (Messages tab). Nothing else is connected.
 app.post('/api/contact', rateLimited, async (req, res) => {
   try {
     const b = req.body || {};
@@ -1327,24 +1327,9 @@ app.post('/api/contact', rateLimited, async (req, res) => {
     const { error } = await supabase.from('contact_messages').insert({ name, company, contact, message });
     if (error) throw error;
 
-    const resendKey = process.env.RESEND_API_KEY;
-    if (resendKey) {
-      try {
-        const { Resend } = await import('resend');
-        const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
-        await new Resend(resendKey).emails.send({
-          from: `${process.env.BRAND_NAME || 'Kuja by Hili'} <onboarding@resend.dev>`,
-          to: process.env.CONTACT_TO_EMAIL || 'hilistreaming.co@gmail.com',
-          subject: `New enquiry from ${name}${company ? ` (${company})` : ''}`,
-          html: `<p><b>${esc(name)}</b>${company ? ` from ${esc(company)}` : ''}</p><p>Reach them on: ${esc(contact)}</p><p>${esc(message || '(no message)').replace(/\n/g, '<br>')}</p>`,
-        });
-      } catch (e: any) {
-        console.error('Contact email failed (message is still saved):', e?.message);
-      }
-    }
     res.status(201).json({ success: true });
   } catch (error: any) {
-    res.status(500).json({ error: 'Could not send that just now. Please WhatsApp us on 0796 429 978.' });
+    res.status(500).json({ error: 'Could not send that just now. Please try again in a moment.' });
   }
 });
 
