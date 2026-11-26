@@ -128,7 +128,6 @@ export default function CampaignPage() {
   const ink = inkOn(accent);
   const finished = Boolean(campaign.finishedAt);
   const upcoming = finished ? [] : all.filter((e) => !e.date || e.date >= today);
-  const past = finished ? all : all.filter((e) => e.date && e.date < today);
   const co = campaign.company;
   const hasCinema = all.some((e) => e.eventType === "cinema");
 
@@ -276,12 +275,6 @@ export default function CampaignPage() {
           </div>
         )}
 
-        {past.length > 0 && (
-          <div className="mt-16">
-            <h2 className="font-display text-xl font-extrabold uppercase text-white/50">Already happened</h2>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">{past.map((e) => <TicketCard key={e.id} event={e} accent={accent} ink={ink} dim />)}</div>
-          </div>
-        )}
       </section>
 
       <FilmStrip accent={accent} />

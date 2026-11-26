@@ -22,7 +22,7 @@ export function Wordmark() {
 }
 
 const outlineBtn =
-  "inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-foreground px-3.5 py-2 text-sm font-bold transition-transform hover:-translate-y-0.5 active:scale-[.98]";
+  "items-center justify-center rounded-[10px] border-[1.5px] border-foreground px-3.5 py-2 text-sm font-bold transition-transform hover:-translate-y-0.5 active:scale-[.98]";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -53,8 +53,8 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Link to="/organisers" className={`${outlineBtn} hidden whitespace-nowrap xl:inline-flex`}>Organisers</Link>
-          <Link to="/contact" className={`${outlineBtn} hidden whitespace-nowrap lg:inline-flex`}>Contact us</Link>
+          <Link to="/organisers" className={`${outlineBtn} hidden xl:inline-flex whitespace-nowrap`}>Organisers</Link>
+          <Link to="/contact" className={`${outlineBtn} hidden lg:inline-flex whitespace-nowrap`}>Contact us</Link>
           <button
             type="button"
             onClick={() => setOpen(true)}

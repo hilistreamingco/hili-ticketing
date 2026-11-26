@@ -5,18 +5,17 @@ import CampaignCard from "@/components/CampaignCard";
 import EmptyState from "@/components/EmptyState";
 import Reveal from "@/components/Reveal";
 import Wrap, { Eyebrow } from "@/components/Wrap";
-import { getCampaigns, getPastCampaigns, type Campaign } from "@/lib/campaigns";
+import { getCampaigns, type Campaign } from "@/lib/campaigns";
 
 /** Every running campaign, the newest as a big feature, and a shelf of finished ones. */
 export default function CampaignsPage() {
   const [live, setLive] = useState<Campaign[] | null>(null);
-  const [past, setPast] = useState<Campaign[]>([]);
   const [err, setErr] = useState("");
 
   useEffect(() => {
     let active = true;
-    void Promise.all([getCampaigns(), getPastCampaigns(6).catch(() => [] as Campaign[])])
-      .then(([a, b]) => { if (active) { setLive(a); setPast(b); } })
+    void getCampaigns()
+      .then((a) => { if (active) setLive(a); })
       .catch((e) => { if (active) { setLive([]); setErr(e instanceof Error ? e.message : "Could not load campaigns"); } });
     return () => { active = false; };
   }, []);
@@ -59,14 +58,6 @@ export default function CampaignsPage() {
             </>
           )}
 
-          {past.length > 0 && (
-            <div className="mt-16">
-              <h2 className="mb-6 font-display text-[clamp(20px,3vw,32px)] font-extrabold uppercase leading-[1.02] text-muted-foreground">Past campaigns</h2>
-              <div className="grid gap-5 md:grid-cols-3">
-                {past.map((c) => <CampaignCard key={c.id} campaign={c} />)}
-              </div>
-            </div>
-          )}
         </Wrap>
       </section>
     </Layout>

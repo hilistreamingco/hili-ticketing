@@ -37,10 +37,9 @@ export default function ContactPage() {
           <div className="grid items-start gap-8 md:grid-cols-[1.3fr_1fr]">
             <div className="rounded-[18px] border border-border bg-card p-5 sm:p-6 md:order-2">
               <h3 className="mb-2 font-display text-xl font-extrabold uppercase">Prefer to chat?</h3>
-              <p className="mb-4 text-[15px] text-muted-foreground">Tap below and we will pick it up from there.</p>
+              <p className="mb-4 text-[15px] text-muted-foreground">Tap the button and we will pick it up from there.</p>
               <div className="grid gap-3">
                 <a href={`https://wa.me/${BRAND.whatsappNumber}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center rounded-[10px] bg-[#25d366] font-bold text-[#04140b] transition-transform hover:-translate-y-0.5">Chat on WhatsApp</a>
-                <a href={`tel:+${BRAND.whatsappNumber}`} className="inline-flex h-12 items-center justify-center rounded-[10px] border-[1.5px] border-foreground font-bold transition-transform hover:-translate-y-0.5">Call us</a>
               </div>
             </div>
 

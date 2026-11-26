@@ -1058,7 +1058,10 @@ function EventEditor({
       setDraft(draftFrom(saved));
       onChanged();
       if (!silent) {
-        showMsg("Saved successfully.", true);
+        const where = (saved.settings as any)?.listing;
+        showMsg(draft.listing !== (where === "movies" || where === "both" ? where : "events")
+          ? "Saved, but the 'Show this on' choice did not stick. Please tell Claude."
+          : `Saved successfully. Showing on: ${where === "movies" ? "Movies page" : where === "both" ? "Events and Movies pages" : "Events page"}.`, true);
         if (!row) onSelect(saved.id);
         else setOverview(await getEventSalesOverview(saved.id));
       }

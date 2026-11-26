@@ -79,8 +79,13 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { crashed: boolea
 }
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const { key, hash } = useLocation();
+  useEffect(() => {
+    if (hash) return; // in-page links such as #shows scroll themselves
+    window.scrollTo(0, 0);
+    const id = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(id);
+  }, [key, hash]);
   return null;
 }
 
