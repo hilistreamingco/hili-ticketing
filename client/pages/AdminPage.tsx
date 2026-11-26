@@ -28,7 +28,7 @@ import { Ticket,
   AlertTriangle,
   Unlink,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,6 +61,7 @@ import {
   deleteAdminCampaign,
   getSiteSettings,
   saveSiteSettings,
+  getCurrentUserRole,
   uploadBackgroundVideo,
   uploadCreativeImage,
   supabase,
@@ -91,9 +92,36 @@ export default function AdminPage() {
     });
   }, []);
 
+  // Who is this? One login page, three destinations.
+  const [role, setRole] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!authed) { setRole(undefined); return; }
+    let active = true;
+    void getCurrentUserRole().then((r) => { if (active) setRole(r); }).catch(() => { if (active) setRole(null); });
+    return () => { active = false; };
+  }, [authed]);
+
+  const logout = async () => { await supabase?.auth.signOut(); setAuthed(false); setRole(undefined); };
+
   if (checking) return <Spinner full />;
   if (!authed) return <Login onLogin={() => setAuthed(true)} />;
-  return <Dashboard onLogout={async () => { await supabase?.auth.signOut(); setAuthed(false); }} />;
+  if (role === undefined) return <Spinner full />;
+  // Prestige staff go to their own portal, never the Hili one.
+  if (role === "prestige_admin") return <Navigate to="/admin/prestige" replace />;
+  // Hili staff get the full dashboard; company staff get their scoped workspace.
+  if (role === "hili_admin" || role === "company_admin") return <Dashboard onLogout={logout} />;
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-5 text-foreground">
+      <div className="w-full max-w-md rounded-[18px] border border-border bg-card p-8 text-center">
+        <h1 className="font-display text-2xl font-extrabold uppercase">No access yet</h1>
+        <p className="mt-3 text-muted-foreground">This account is not set up as an organiser. Please contact us and we will get you onboard.</p>
+        <div className="mt-6 grid gap-3">
+          <Link to="/contact" className="inline-flex h-12 items-center justify-center rounded-[10px] bg-primary font-bold text-primary-foreground">Contact us</Link>
+          <button onClick={() => void logout()} className="h-12 rounded-[10px] border-[1.5px] border-foreground font-bold">Sign out</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ── Login ─────────────────────────────────────────────────────────────────────
