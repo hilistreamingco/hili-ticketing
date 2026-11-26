@@ -209,7 +209,7 @@ export default function Index() {
       {/* Selling tickets */}
       <section className="py-[52px] sm:py-[72px]">
         <Wrap>
-          <h2 className="mb-7 max-w-[22ch] font-display text-[clamp(26px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Looking for something exciting? Kuja ujionee</h2>
+          <h2 className="mb-7 max-w-[22ch] font-display text-[clamp(26px,4.6vw,56px)] font-extrabold uppercase leading-[1.02]">Looking for something exciting? <span className="text-primary">Kuja</span> ujionee</h2>
           <div className="grid gap-4 md:grid-cols-3">
             {FEATURES.map((f, i) => (
               <Reveal key={f.t} delay={i * 70}>
